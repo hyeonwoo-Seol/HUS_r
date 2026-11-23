@@ -1,0 +1,39 @@
+# Local datasets and common large dataset archives
+/dataset/
+/datasets/
+/data/
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+
+# Rerun recordings
+*.rrd
+
+# Pixi environments (retain shareable configuration)
+.pixi/*
+!.pixi/config.toml
+
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+
+# C++ build output
+/build/
+
+# Downloaded neural network models
+*.onnx
+*.onnx.data
+*.onnx.part
+/vo_results/

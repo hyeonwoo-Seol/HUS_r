@@ -1,0 +1,218 @@
+{
+  "aliked-n16rot-top1k-640.onnx": {
+    "sha256": "b46868de0794ea0f2d878985d99dc17d3639dfab85d852994254a4cdf0cdc0ea",
+    "inputs": [
+      {
+        "name": "image",
+        "onnx_element_type": 1,
+        "shape": [
+          1,
+          3,
+          640,
+          640
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "keypoints",
+        "onnx_element_type": 1,
+        "shape": [
+          1000,
+          2
+        ]
+      },
+      {
+        "name": "descriptors",
+        "onnx_element_type": 1,
+        "shape": [
+          "Divdescriptors_dim_0",
+          "Divdescriptors_dim_1"
+        ]
+      },
+      {
+        "name": "scores",
+        "onnx_element_type": 1,
+        "shape": [
+          1000
+        ]
+      }
+    ]
+  },
+  "aliked_lightglue.onnx": {
+    "sha256": "a1bd99d294c4c6c08ca978af3128c85f8c0e603b04a03e4391428455d9624439",
+    "inputs": [
+      {
+        "name": "kpts0",
+        "onnx_element_type": 1,
+        "shape": [
+          1,
+          "num_keypoints0",
+          2
+        ]
+      },
+      {
+        "name": "kpts1",
+        "onnx_element_type": 1,
+        "shape": [
+          1,
+          "num_keypoints1",
+          2
+        ]
+      },
+      {
+        "name": "desc0",
+        "onnx_element_type": 1,
+        "shape": [
+          1,
+          "num_keypoints0",
+          128
+        ]
+      },
+      {
+        "name": "desc1",
+        "onnx_element_type": 1,
+        "shape": [
+          1,
+          "num_keypoints1",
+          128
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "matches0",
+        "onnx_element_type": 7,
+        "shape": [
+          "num_matches0",
+          2
+        ]
+      },
+      {
+        "name": "mscores0",
+        "onnx_element_type": 1,
+        "shape": [
+          "num_matches0"
+        ]
+      }
+    ]
+  },
+  "disk.onnx": {
+    "sha256": "b204e36d77538dfd938645e88bad03fb2790e3baef43fb3cfbc34da0c98150ad",
+    "inputs": [
+      {
+        "name": "image",
+        "onnx_element_type": 1,
+        "shape": [
+          1,
+          3,
+          "height",
+          "width"
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "keypoints",
+        "onnx_element_type": 7,
+        "shape": [
+          1,
+          "num_keypoints",
+          2
+        ]
+      },
+      {
+        "name": "scores",
+        "onnx_element_type": 1,
+        "shape": [
+          1,
+          "num_keypoints"
+        ]
+      },
+      {
+        "name": "descriptors",
+        "onnx_element_type": 1,
+        "shape": [
+          "Divdescriptors_dim_0",
+          "num_keypoints",
+          "Divdescriptors_dim_2"
+        ]
+      }
+    ]
+  },
+  "disk_lightglue.onnx": {
+    "sha256": "025c36dddb245d70cf80674b75eebbbac7e20479a82b3ef3897c36b36d095406",
+    "inputs": [
+      {
+        "name": "kpts0",
+        "onnx_element_type": 1,
+        "shape": [
+          1,
+          "num_keypoints0",
+          2
+        ]
+      },
+      {
+        "name": "kpts1",
+        "onnx_element_type": 1,
+        "shape": [
+          1,
+          "num_keypoints1",
+          2
+        ]
+      },
+      {
+        "name": "desc0",
+        "onnx_element_type": 1,
+        "shape": [
+          1,
+          "num_keypoints0",
+          128
+        ]
+      },
+      {
+        "name": "desc1",
+        "onnx_element_type": 1,
+        "shape": [
+          1,
+          "num_keypoints1",
+          128
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "matches0",
+        "onnx_element_type": 7,
+        "shape": [
+          "Wherematches0_dim_0",
+          "num_matches0"
+        ]
+      },
+      {
+        "name": "matches1",
+        "onnx_element_type": 7,
+        "shape": [
+          "Wherematches0_dim_0",
+          "num_matches1"
+        ]
+      },
+      {
+        "name": "mscores0",
+        "onnx_element_type": 1,
+        "shape": [
+          "Wherematches0_dim_0",
+          "num_matches0"
+        ]
+      },
+      {
+        "name": "mscores1",
+        "onnx_element_type": 1,
+        "shape": [
+          "Wherematches0_dim_0",
+          "num_matches1"
+        ]
+      }
+    ]
+  }
+}

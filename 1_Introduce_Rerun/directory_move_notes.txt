@@ -1,0 +1,52 @@
+디렉터리 이동 후 C++ 시각화 프로그램 실행 오류
+
+이전 위치
+  /home/hyeonu/rerun_workspace
+현재 위치
+  /home/hyeonu/rerun_project/1_Introduce_Rerun
+
+1. 공유 라이브러리를 찾지 못한 이유
+
+디렉터리를 옮겨도 CMake가 생성한 캐시와 실행 파일 내부의 절대 경로는
+자동으로 바뀌지 않는다. 기존 build/CMakeCache.txt에는 소스와 Pixi
+패키지의 이전 위치가 남아 있었다. build/visualize_kapture_poses의
+RUNPATH(실행 시 공유 라이브러리를 찾는 경로)에도 이전 위치의
+.pixi/envs/default/lib가 들어 있었다.
+
+librerun_sdk.so는 현재 Pixi 환경의 lib 디렉터리에 있었지만, 실행 시
+동적 로더가 이전 경로를 검색해 파일을 찾지 못했다. 오류가 발생한
+시점은 CMake 설정이나 컴파일 단계가 아니라 실행 파일을 로딩하는
+단계였다. 현재 위치의 라이브러리 경로를 지정한 뒤 ldd로 확인하니
+Rerun SDK와 OpenCV 라이브러리가 모두 잡혔다.
+
+이 문제에는 현재 위치에서 새로 CMake를 구성하고 빌드하는 방법을
+안내했다. 이후 확인했을 때 build/CMakeCache.txt의 소스 경로와
+build/visualize_kapture_poses의 RUNPATH는 모두 현재 위치를 가리켰다.
+이 작업에서 CMakeLists.txt나 빌드 산출물을 직접 수정하지 않았다.
+
+2. Viewer를 찾지 못한 이유와 직접 수정한 파일
+
+공유 라이브러리 로딩을 통과한 뒤에는 C++ 프로그램이 Rerun Viewer를
+실행하는 단계에서 실패했다. rerun 실행 스크립트가 Pixi의 PATH에
+있었지만, 스크립트 첫 줄(셰뱅)이 이동 전 Python의 절대 경로를
+가리켰다. 운영체제가 그 위치에서 Python을 찾지 못해 스크립트를
+실행할 수 없었고, SDK는 Viewer를 찾지 못했다는 오류를 표시했다.
+
+수정한 파일
+  .pixi/envs/default/bin/rerun
+
+수정 전 첫 줄
+  #!/home/hyeonu/rerun_workspace/.pixi/envs/default/bin/python3.12
+
+수정 후 첫 줄
+  #!/home/hyeonu/rerun_project/1_Introduce_Rerun/.pixi/envs/default/bin/python3.12
+
+첫 줄의 Python 경로만 교체했다. 이 변경은 현재 디렉터리의 로컬
+Pixi 환경에 적용되었다.
+
+3. 확인 결과
+
+  - pixi run rerun --version에서 Rerun CLI 0.41.0이 출력됐다.
+  - 시각화 프로그램이 카메라와 LiDAR 포즈 368개를 .rrd로 저장했다.
+  - 검증 환경에서 Viewer가 포트 9876을 열지 못해 GUI 표시는
+    확인하지 못했다.

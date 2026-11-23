@@ -1,0 +1,51 @@
+Start testing: Nov 21 09:27 KST
+----------------------------------------------------------
+1/3 Testing: essential_test
+1/3 Test: essential_test
+Command: "/home/hyeonu/rerun_project/2_EssentialMatrix/build/essential_test"
+Directory: /home/hyeonu/rerun_project/2_EssentialMatrix/build
+"essential_test" start time: Nov 21 09:27 KST
+Output:
+----------------------------------------------------------
+Synthetic geometry and insufficient matches: passed
+<end of output>
+Test time =   0.15 sec
+----------------------------------------------------------
+Test Passed.
+"essential_test" end time: Nov 21 09:27 KST
+"essential_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/3 Testing: ground_truth_test
+2/3 Test: ground_truth_test
+Command: "/home/hyeonu/rerun_project/2_EssentialMatrix/build/ground_truth_test"
+Directory: /home/hyeonu/rerun_project/2_EssentialMatrix/build
+"ground_truth_test" start time: Nov 21 09:27 KST
+Output:
+----------------------------------------------------------
+GT camera centers, scale, direction and failure states: passed
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Passed.
+"ground_truth_test" end time: Nov 21 09:27 KST
+"ground_truth_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/3 Testing: pose_accumulator_test
+3/3 Test: pose_accumulator_test
+Command: "/home/hyeonu/rerun_project/2_EssentialMatrix/build/pose_accumulator_test"
+Directory: /home/hyeonu/rerun_project/2_EssentialMatrix/build
+"pose_accumulator_test" start time: Nov 21 09:27 KST
+Output:
+----------------------------------------------------------
+Composition, inverse, and failure propagation: passed
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Passed.
+"pose_accumulator_test" end time: Nov 21 09:27 KST
+"pose_accumulator_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Nov 21 09:27 KST

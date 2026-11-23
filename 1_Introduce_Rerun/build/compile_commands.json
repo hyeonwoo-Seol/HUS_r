@@ -1,0 +1,8 @@
+[
+{
+  "directory": "/home/hyeonu/rerun_project/1_Introduce_Rerun/build",
+  "command": "/usr/bin/g++ -DKAPTURE_BLUEPRINT=\\\"/home/hyeonu/rerun_project/1_Introduce_Rerun/code/kapture_views.rbl\\\" -DKAPTURE_DATASET=\\\"/home/hyeonu/rerun_project/1_Introduce_Rerun/../dataset\\\" -isystem /home/hyeonu/rerun_project/1_Introduce_Rerun/.pixi/envs/default/include -isystem /home/hyeonu/rerun_project/1_Introduce_Rerun/.pixi/envs/default/include/eigen3 -isystem /home/hyeonu/rerun_project/1_Introduce_Rerun/.pixi/envs/default/include/opencv5 -g -o CMakeFiles/visualize_kapture_poses.dir/code/visualize_kapture_poses.cpp.o -c /home/hyeonu/rerun_project/1_Introduce_Rerun/code/visualize_kapture_poses.cpp",
+  "file": "/home/hyeonu/rerun_project/1_Introduce_Rerun/code/visualize_kapture_poses.cpp",
+  "output": "CMakeFiles/visualize_kapture_poses.dir/code/visualize_kapture_poses.cpp.o"
+}
+]

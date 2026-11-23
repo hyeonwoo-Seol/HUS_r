@@ -1,0 +1,765 @@
+# Implement a C++ Visual Odometry Pipeline for the NAVER LABS GangnamStation B2 Dataset
+
+## 1. Project Objective
+
+I want you to extend my existing C++ Rerun visualization project by implementing a complete **feature-based monocular Visual Odometry (VO) pipeline** using the NAVER LABS GangnamStation B2 dataset.
+
+The main objective is to estimate camera poses from consecutive RGB images using different feature extraction and matching methods, resolve the translation scale ambiguity using the dataset's Ground Truth poses, and visualize the estimated trajectories alongside Ground Truth in Rerun.
+
+The following feature extractors must be supported:
+
+- SIFT
+- ORB
+- ALIKED
+- DISK
+
+The following matching methods must be supported where compatible:
+
+- Brute-Force Matcher (BFMatcher)
+- LightGlue
+
+All implementation must be performed in **C++**, using OpenCV 5.0 APIs where applicable.
+
+Implement the eight stages described below. Do not expand the project into LiDAR-based VO, PnP, bundle adjustment, loop closure, or other SLAM modules.
+
+## 2. Official Documentation
+
+Use these official documentation sources as your primary references.
+
+**Rerun**
+
+- Getting Started: https://rerun.io/docs/getting-started
+- C++ SDK Reference: https://ref.rerun.io/docs/cpp/
+- Blueprint Loading: https://rerun.io/docs/howto/visualization/build-a-blueprint-programmatically
+
+**OpenCV 5.0**
+
+- Main Documentation: https://docs.opencv.org/5.0/
+- SIFT, ORB, ALIKED, DISK: OpenCV Feature2D documentation
+- BFMatcher and LightGlueMatcher: OpenCV descriptor matcher documentation
+- Camera undistortion, Essential Matrix estimation, and pose recovery: OpenCV geometry and calibration documentation
+
+**Dataset Format**
+
+- Kapture specification: https://github.com/naver/kapture/blob/main/kapture_format.adoc
+
+Refer to the actual C++ APIs for the installed library versions. Do not invent API methods or assume that a Python API is also available in C++.
+
+## 3. Existing Project Environment
+
+The project already has a working C++ Rerun visualization implementation.
+
+Environment:
+
+- Ubuntu Linux x86-64
+- C++17 or newer
+- CMake
+- Pixi for dependency management
+- OpenCV
+- Eigen
+- Rerun C++ SDK and Viewer
+
+Existing project files include:
+in 1_Introduce_Rerun/
+
+```text
+README.md
+dataset_docs_kr.md
+rerun_docs_kr.md
+CMakeLists.txt
+pixi.toml
+pixi.lock
+
+code/
+├── visualize_kapture_poses.cpp
+└── kapture_views.rbl
+```
+
+The existing project supports:
+
+- Loading camera images and LiDAR point clouds.
+- Loading Ground Truth sensor poses.
+- Visualizing camera poses, trajectories, and coordinate axes.
+- Visualizing RGB images and LiDAR projections.
+- Navigating frames through the Rerun timeline.
+- Loading a predefined Rerun Blueprint.
+- Exporting Rerun recordings to `.rrd` files.
+
+**Important requirements:**
+
+1. Inspect the existing repository and source code before modifying anything.
+2. Read `README.md`, `dataset_docs_kr.md`, and the existing C++ source.
+3. Preserve existing features and the current build workflow.
+4. Reuse existing Kapture parsers, Eigen transformations, Rerun utilities, and other reusable code whenever practical.
+5. Add a separate Visual Odometry executable rather than replacing the existing visualization executable.
+6. Extend `CMakeLists.txt` and Pixi dependencies only when necessary.
+7. Keep the existing `pixi.toml` and `pixi.lock` workflow reproducible.
+8. Do not unnecessarily download or reinstall dependencies already provided by Pixi.
+9. Do not modify or commit the dataset files.
+10. All runtime VO algorithms must be implemented in C++.
+
+The Python-oriented information in `rerun_docs_kr.md` may be used for conceptual reference, but the final visualization must use the actual Rerun C++ SDK.
+
+## 4. Dataset Configuration
+
+The dataset uses Kapture 1.1 format.
+
+Camera metadata is stored under:
+
+```text
+dataset/
+└── Mapping_GangnamStation_B2/
+    └── B2/release/mapping/sensors/
+        ├── sensors.txt
+        ├── records_camera.txt
+        ├── trajectories.txt
+        └── records_data/
+```
+
+For the initial implementation, use the first camera recording session.
+
+Default camera ID:
+
+`40029628_02`
+
+Dataset characteristics:
+
+- 372 RGB images for this camera in the first session.
+- 371 consecutive image pairs.
+- Image resolution: 2592 × 2048.
+- Frame interval: 2 seconds.
+- Camera intrinsic parameters and distortion coefficients are available.
+- Ground Truth poses are available for each image timestamp.
+
+Camera intrinsics in `sensors.txt` use the OPENCV model:
+
+`width, height, fx, fy, cx, cy, k1, k2, p1, p2`
+
+Ground Truth poses in `trajectories.txt` contain:
+
+`timestamp, device_id, qw, qx, qy, qz, tx, ty, tz`
+
+All timestamps must be handled using their original integer precision.
+
+Make the camera ID, starting frame, frame count, feature extractor, matcher, model paths, and Rerun output path configurable.
+
+Start by validating the first 10–20 consecutive frames. After the implementation works correctly, support processing all 372 frames.
+
+Never connect images across discontinuous recording sessions.
+
+---
+
+# Stage 1 — Dataset Loading and Camera Configuration
+
+Implement a reusable C++ dataset loader that reads:
+
+1. Camera IDs and intrinsic parameters.
+2. Lens distortion coefficients.
+3. RGB image timestamps and paths.
+4. Ground Truth poses corresponding to each image.
+5. Sequential image pairs belonging to the same physical camera and recording session.
+
+Requirements:
+
+- Filter all records by the selected camera ID.
+- Sort images by timestamp.
+- Associate each image with its Ground Truth pose using the correct timestamp and device ID.
+- Convert Kapture quaternions into Eigen rotation matrices.
+- Check quaternion normalization and valid rotation matrices.
+- Validate image paths and metadata.
+- Load and process images sequentially without loading the entire dataset into RAM.
+- Preserve original RGB images for visualization.
+- Support grayscale images for SIFT and ORB when required.
+- Verify the temporal interval instead of assuming all neighboring records are valid.
+
+**Expected result:** A C++ data structure representing a sequence of camera frames, where each frame has an image, camera calibration, timestamp, and Ground Truth pose.
+
+# Stage 2 — Feature Detection and Descriptor Extraction
+
+Implement a modular feature extraction interface supporting:
+
+1. SIFT
+2. ORB
+3. ALIKED
+4. DISK
+
+For every frame, extract:
+
+- 2D keypoint locations.
+- Descriptors.
+- Number of detected keypoints.
+- Feature detection and descriptor extraction time.
+
+Use OpenCV 5.0's supported Feature2D interfaces.
+
+For SIFT and ORB, use the standard OpenCV implementations.
+
+For ALIKED and DISK, use the relevant OpenCV DNN-backed feature extractors with valid ONNX model files.
+
+Important:
+
+- Check the installed OpenCV version and available APIs.
+- Verify each ONNX model's expected inputs, outputs, and preprocessing.
+- Do not assume that ALIKED, DISK, and LightGlue models are interchangeable.
+- Keep model paths configurable.
+- Report missing models clearly instead of silently substituting another algorithm.
+- Preserve correct keypoint coordinates if an algorithm resizes its input.
+- Do not distort the image aspect ratio merely to match an input tensor size.
+
+For initial experiments, target approximately 2,000 keypoints per image, where supported. Make this configurable and record the actual number of keypoints returned.
+
+Use a common output structure so that every feature extractor can be passed to the same matching and pose-estimation pipeline.
+
+# Stage 3 — Feature Matching
+
+Implement a modular matcher supporting BFMatcher and LightGlue.
+
+The initial supported configurations should be:
+
+| Feature Extractor | Matcher | Descriptor Distance |
+|---|---|---|
+| SIFT | BFMatcher | L2 |
+| ORB | BFMatcher | Hamming |
+| ALIKED | BFMatcher | L2 |
+| DISK | BFMatcher | L2 |
+| ALIKED | LightGlue | Learned matching |
+| DISK | LightGlue | Learned matching |
+
+Do not use Hamming distance with floating-point descriptors.
+
+## BFMatcher
+
+Use `cv::BFMatcher`.
+
+Requirements:
+
+- Use `NORM_L2` for SIFT, ALIKED, and DISK.
+- Use `NORM_HAMMING` for ORB with its standard descriptor configuration.
+- Use `knnMatch()` with `k=2`.
+- Apply Lowe's Ratio Test with an initially configurable threshold of 0.75.
+- Reject invalid or duplicate correspondences where appropriate.
+- Preserve matched keypoint indices.
+
+## LightGlue
+
+Use the native OpenCV `cv::LightGlueMatcher` where available.
+
+Requirements:
+
+- Load compatible ONNX model weights.
+- Supply keypoint coordinate information and image dimensions using `setPairInfo()` when required.
+- Match the descriptors from the selected extractor.
+- Apply an appropriate confidence threshold.
+- Validate compatibility between the selected extractor and the actual LightGlue model.
+
+Do not automatically treat every descriptor type as compatible with LightGlue.
+
+For the initial implementation, prioritize ALIKED + LightGlue. Add DISK + LightGlue only when the installed OpenCV version and a compatible model support it.
+
+If a requested combination cannot be implemented with the installed version, explain the precise limitation instead of creating fake results or replacing it without disclosure.
+
+## Output
+
+Produce a common list of corresponding 2D image points:
+
+\[
+\mathbf{x}_k \leftrightarrow \mathbf{x}_{k+1}
+\]
+
+Also record:
+
+- Total detected keypoints.
+- Number of matches before filtering.
+- Number of matches after filtering.
+- Matching time.
+
+# Stage 4 — Essential Matrix Estimation
+
+Estimate the Essential Matrix from the matched feature points.
+
+Use OpenCV:
+
+- `cv::undistortPoints()`
+- `cv::findEssentialMat()`
+
+The camera's lens distortion must be handled correctly.
+
+Convert pixel coordinates to undistorted normalized camera coordinates:
+
+\[
+(u,v)\rightarrow(x_n,y_n)
+\]
+
+Estimate the Essential Matrix using RANSAC:
+
+\[
+\mathbf{x}_{k+1}^{T}E\mathbf{x}_k=0
+\]
+
+\[
+E=[\mathbf t]_\times R
+\]
+
+Requirements:
+
+1. Apply consistent image coordinate normalization.
+2. Use the appropriate OpenCV `findEssentialMat()` overload for normalized coordinates.
+3. Use the identity camera matrix if normalized coordinates are already provided.
+4. Configure RANSAC confidence and reprojection threshold.
+5. Express the RANSAC threshold in the correct coordinate units.
+6. Reject invalid or insufficient correspondences.
+7. Record the final RANSAC inlier mask.
+8. Keep the RANSAC configuration identical across feature-matching methods.
+
+For an initial configuration, use a pixel-equivalent RANSAC threshold of approximately 1 pixel, converted appropriately to normalized camera coordinates.
+
+Do not treat normalized image coordinates as pixel coordinates.
+
+**Expected result:** An Essential Matrix and a set of geometrically consistent feature correspondences for each valid frame pair.
+
+# Stage 5 — Recover Relative Rotation and Translation
+
+Use OpenCV:
+
+`cv::recoverPose()`
+
+Recover the relative rotation matrix and translation direction:
+
+\[
+E\rightarrow(R_k,\hat{\mathbf t}_k)
+\]
+
+The returned translation vector has unit magnitude:
+
+\[
+\|\hat{\mathbf t}_k\|=1
+\]
+
+The transformation convention must be explicit.
+
+Define the relative transformation as:
+
+\[
+\mathbf p_{c_{k+1}}
+=
+R_k\mathbf p_{c_k}
++
+\mathbf t_k
+\]
+
+Thus, \(R_k\) and \(\mathbf t_k\) transform a 3D point from the previous camera coordinate system into the next camera coordinate system.
+
+Requirements:
+
+- Use the Essential Matrix inlier mask.
+- Perform the cheirality validation provided by `recoverPose()`.
+- Validate the rotation matrix.
+- Check that the recovered translation direction is finite and normalized.
+- Handle insufficient parallax, degenerate configurations, and unsuccessful pose recovery.
+- Record whether pose estimation succeeded.
+- Do not use Ground Truth rotation or translation direction to correct the recovered pose.
+
+At this stage, translation is still scale ambiguous.
+
+# Stage 6 — Resolve Scale Ambiguity Using Ground Truth
+
+For this experiment, resolve the Essential Matrix's translation scale ambiguity using the actual distance traveled between consecutive Ground Truth camera positions.
+
+This is an explicitly **Ground-Truth-assisted scale experiment**.
+
+It is not intended to claim that monocular Visual Odometry can recover metric translation without additional information.
+
+## Ground Truth Pose Convention
+
+Kapture stores world-to-camera transformations:
+
+\[
+\mathbf p_c=R_{cw}\mathbf p_w+\mathbf t_{cw}
+\]
+
+Therefore, the camera center in world coordinates is:
+
+\[
+\boxed{
+\mathbf C_w=-R_{cw}^{T}\mathbf t_{cw}
+}
+\]
+
+Do not directly interpret the translation values stored in `trajectories.txt` as world-space camera positions.
+
+## Scale Calculation
+
+For consecutive frames:
+
+\[
+s_k^{GT}
+=
+\left\|
+\mathbf C_{k+1}^{GT}
+-
+\mathbf C_k^{GT}
+\right\|
+\]
+
+The estimated translation becomes:
+
+\[
+\boxed{
+\mathbf t_k^{est}
+=
+s_k^{GT}\hat{\mathbf t}_k
+}
+\]
+
+Requirements:
+
+1. Compute the world-space GT camera centers.
+2. Calculate the distance between consecutive GT centers.
+3. Multiply the recovered unit translation by this distance.
+4. Preserve the recovered translation direction.
+5. Do not replace estimated rotation with Ground Truth rotation.
+6. Do not replace estimated translation direction with the Ground Truth direction.
+7. Do not use future Ground Truth poses to correct drift.
+8. Do not perform GT-based optimization or trajectory correction beyond the explicitly requested initial alignment and per-frame translation scale.
+
+The original pose-coordinate distance unit must be verified. Until that is established, avoid automatically labeling the result as meters.
+
+Handle zero or near-zero GT movement explicitly. Do not invent translation directions for stationary frames.
+
+Keep GT pose loading, scale calculation, and estimation code logically separated to prevent accidental Ground Truth leakage.
+
+# Stage 7 — Accumulate Estimated Camera Poses
+
+Construct a continuous estimated camera trajectory by accumulating the relative transformations.
+
+Use Eigen for SE(3) matrix operations.
+
+The scaled relative transformation is:
+
+\[
+T_{c_{k+1}c_k}^{est}
+=
+\begin{bmatrix}
+R_k & \mathbf t_k^{est}\\
+\mathbf 0^T & 1
+\end{bmatrix}
+\]
+
+Accumulate world-to-camera transformations using:
+
+\[
+\boxed{
+T_{c_{k+1}w}^{est}
+=
+T_{c_{k+1}c_k}^{est}
+T_{c_kw}^{est}
+}
+\]
+
+Initialize the first estimated pose with the first Ground Truth pose so the two trajectories share the same initial coordinate frame.
+
+After accumulation, convert each estimated world-to-camera pose into its world-space camera center:
+
+\[
+\boxed{
+\mathbf C_k^{est}
+=
+-(R_{cw,k}^{est})^T\mathbf t_{cw,k}^{est}
+}
+\]
+
+Requirements:
+
+- Maintain a consistent SE(3) transformation convention throughout the code.
+- Correctly handle rotation composition and translation coordinate frames.
+- Do not add camera-frame translations directly to world-space camera positions.
+- Keep accumulated estimated poses separate from Ground Truth poses.
+- Avoid using GT poses to independently reinitialize every frame.
+- Record unsuccessful frame transitions.
+
+When a relative pose cannot be estimated, do not silently insert a Ground Truth transform or fabricate a successful estimate. Preserve a clearly defined failure state, and document how subsequent frames are handled.
+
+The output must be a trajectory consisting of estimated camera positions and orientations in a common world coordinate system.
+
+# Stage 8 — Visualize Estimated Poses and Ground Truth in Rerun
+
+Extend the existing C++ Rerun visualization project.
+
+Use the **Rerun C++ SDK**, following the official documentation.
+
+The visualization should include three major views.
+
+## View A — 3D Camera Trajectories
+
+Display the Ground Truth and estimated camera trajectories in the same world coordinate system.
+
+Visual requirements:
+
+- Ground Truth trajectory: green or cyan.
+- Estimated trajectory: orange or red.
+- Both trajectories must share the same initial pose.
+- Show camera positions.
+- Show local camera coordinate axes.
+- Optionally display camera orientation using camera frustums.
+- Allow zooming, panning, and rotating the 3D view.
+- Support switching between available feature-matching configurations.
+
+Use the appropriate Rerun archetypes, such as:
+
+- `rerun::Points3D`
+- `rerun::LineStrips3D`
+- `rerun::Arrows3D`
+- `rerun::Transform3D`
+
+Verify their actual C++ interfaces in the installed SDK.
+
+The Ground Truth trajectory and estimated trajectory must be stored under separate entity paths.
+
+## View B — Feature Matching Visualization
+
+Display two consecutive RGB images and their matching results.
+
+Requirements:
+
+- Show matched keypoints.
+- Draw lines between corresponding points.
+- Distinguish RANSAC inliers from rejected matches.
+- Display the frame pair index.
+- Display the selected feature extractor and matcher.
+- Display the number of valid correspondences.
+
+OpenCV `drawMatches()` may be used to produce the image, which can then be logged to Rerun.
+
+Preserve the original image aspect ratio.
+
+Ensure that the displayed feature matches correspond to the selected timeline frame.
+
+## View C — Frame Information and Estimation Metrics
+
+Display useful information for the currently selected frame.
+
+At minimum:
+
+- Frame index.
+- Timestamp.
+- Selected camera ID.
+- Feature extractor.
+- Matcher.
+- Detected keypoint count.
+- Match count.
+- RANSAC inlier count and ratio.
+- Estimated relative translation direction.
+- Applied Ground Truth translation scale.
+- Rotation error against Ground Truth, where valid.
+- Translation direction error against Ground Truth, where valid.
+- Pose estimation status.
+
+For relative error calculations, derive the Ground Truth relative transformation consistently:
+
+\[
+T_{c_{k+1}c_k}^{GT}
+=
+T_{c_{k+1}w}^{GT}
+\left(T_{c_kw}^{GT}\right)^{-1}
+\]
+
+Compare estimated rotation against the rotation of this relative GT transform.
+
+Compare estimated unit translation against the normalized translation of this relative GT transform, provided the translation magnitude is sufficiently large.
+
+Use angular errors in degrees.
+
+Do not introduce a full trajectory benchmark or additional optimization framework at this stage.
+
+## Rerun Timeline and Blueprint
+
+Use a common frame timeline for all synchronized visualizations.
+
+When the user selects a particular frame:
+
+- Highlight the corresponding estimated camera pose.
+- Display the appropriate consecutive RGB image pair.
+- Display the corresponding feature matches.
+- Display that frame's estimation information.
+
+Reuse the existing `code/kapture_views.rbl` configuration where practical.
+
+Since the Rerun C++ SDK does not provide the same programmatic Blueprint construction API as Python, use an existing or separately generated `.rbl` Blueprint and load it through the documented C++ file-loading functionality.
+
+Do not attempt to call nonexistent C++ Blueprint APIs.
+
+Preserve the existing visualization executable and its functionality.
+
+Support both:
+
+- Opening the Rerun Viewer.
+- Saving the results to an `.rrd` recording.
+
+Make sure missing frame data or failed estimates do not cause stale matches or metrics from a previous frame to appear as if they belong to the current frame.
+
+---
+
+## 5. Software Architecture
+
+Organize the implementation into maintainable C++ modules.
+
+Suggested components:
+
+```text
+code/
+├── dataset_loader.cpp
+├── feature_extractor.cpp
+├── feature_matcher.cpp
+├── essential_estimator.cpp
+├── ground_truth.cpp
+├── pose_accumulator.cpp
+├── rerun_vo_visualizer.cpp
+└── visual_odometry_main.cpp
+```
+
+Create corresponding header files where appropriate.
+
+This is a suggested structure, not a requirement to duplicate existing code.
+
+Prefer reusing existing project components over writing another independent Kapture loader.
+
+The software should separate:
+
+- Dataset loading.
+- Feature extraction.
+- Feature matching.
+- Essential Matrix estimation.
+- Relative pose recovery.
+- GT scale application.
+- Trajectory accumulation.
+- Rerun visualization.
+
+All feature extractors and matchers must produce a common representation of 2D–2D correspondences so that the Essential Matrix and pose-estimation stages use the same implementation.
+
+Do not introduce unnecessary dependencies or a complex framework.
+
+## 6. Execution Configuration
+
+Provide a command-line interface for selecting the experiment configuration.
+
+The following example illustrates the desired behavior, not a mandatory exact argument parser:
+
+```bash
+pixi run ./build/visual_odometry \
+  --dataset ./dataset \
+  --camera 40027089_01 \
+  --extractor sift \
+  --matcher bf \
+  --start 0 \
+  --frames 20
+```
+
+Also support ALIKED, DISK, and LightGlue with configurable model paths.
+
+Provide an option to save an Rerun recording:
+
+```bash
+pixi run ./build/visual_odometry \
+  --dataset ./dataset \
+  --camera 40027089_01 \
+  --extractor sift \
+  --matcher bf \
+  --start 0 \
+  --frames 20 \
+  --output ./visual_odometry.rrd
+```
+
+Update the README with actual commands matching the implemented interface.
+
+## 7. Development and Validation Strategy
+
+Implement and validate the project incrementally.
+
+Recommended implementation order:
+
+1. Load two consecutive images and their calibration parameters.
+2. Implement SIFT feature extraction.
+3. Implement SIFT + BFMatcher.
+4. Estimate the Essential Matrix.
+5. Recover relative rotation and translation direction.
+6. Apply Ground Truth-based translation scale.
+7. Accumulate estimated poses over multiple frames.
+8. Visualize the estimated trajectory against Ground Truth in Rerun.
+9. Add ORB + BFMatcher.
+10. Add ALIKED and DISK with their supported models.
+11. Add compatible LightGlue matching configurations.
+12. Validate the pipeline on the full first recording session.
+
+Although this is the development sequence, the functional scope remains limited to the eight pipeline stages above.
+
+Use a deterministic RANSAC seed where possible to support reproducible comparisons.
+
+Perform validation tests for:
+
+- Kapture quaternion and rotation-matrix conversion.
+- World-to-camera and camera-to-world transformation inversion.
+- Relative pose composition.
+- Translation scale application.
+- Pixel-coordinate normalization.
+- Correct match indexing.
+- Correct selection of the appropriate BFMatcher distance.
+- Degenerate input and pose-estimation failures.
+- Correct synchronization between the Rerun timeline and displayed data.
+
+Do not claim successful validation unless the corresponding tests actually pass.
+
+## 8. Deliverables
+
+Implement the actual project changes in the repository.
+
+Provide:
+
+1. Working C++ source code and required headers.
+2. Updated CMake configuration.
+3. Updated Pixi configuration if dependencies require changes.
+4. The necessary Rerun visualization configuration.
+5. Updated README with build and execution instructions.
+6. Clear configuration instructions for required ONNX models.
+7. Basic unit or integration tests for the mathematical transformations and pipeline.
+8. A summary of implemented features, build results, and remaining limitations.
+
+Use the following existing build workflow whenever possible:
+
+```bash
+pixi install
+pixi run cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+pixi run cmake --build build --parallel
+```
+
+The existing Rerun visualization executable must continue to build and run.
+
+## 9. Explicit Scope Restrictions
+
+The following features are intentionally excluded from this project:
+
+- LiDAR point cloud processing for VO.
+- LiDAR-to-camera projection for feature tracking.
+- Optical Flow tracking.
+- Depth-map processing.
+- PnP pose estimation.
+- Stereo VO.
+- Multi-camera fusion.
+- Bundle adjustment.
+- Loop closure.
+- Pose graph optimization.
+- Full SLAM implementation.
+- Advanced benchmarking beyond the basic pose and correspondence metrics required for visualization.
+
+Do not add these features unless they are strictly necessary to fix an existing project compatibility issue.
+
+## 10. Final Instructions
+
+Before implementation, inspect the repository and verify the installed OpenCV and Rerun versions against their official C++ documentation.
+
+Prioritize mathematical correctness, consistent coordinate frames, reproducibility, and preservation of the existing project.
+
+**Do not stop after writing a design proposal. Implement the requested pipeline, build it, and run the available tests.**
+
+If optional ONNX models or dataset files are missing, implement and validate all available stages, report precisely what could not be tested, and do not fabricate successful model execution or pose-estimation results.
+
+The final result should allow me to run different feature-extraction and matching configurations on the same consecutive RGB images, estimate camera trajectories through Essential Matrix decomposition with Ground Truth-assisted translation scale, and visually compare each estimated trajectory against Ground Truth using Rerun.

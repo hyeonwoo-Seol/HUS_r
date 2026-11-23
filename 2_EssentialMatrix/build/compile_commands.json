@@ -1,0 +1,104 @@
+[
+{
+  "directory": "/home/hyeonu/rerun_project/2_EssentialMatrix/build",
+  "command": "/usr/bin/g++ -DVO_BLUEPRINT=\\\"/home/hyeonu/rerun_project/2_EssentialMatrix/code/vo_views.rbl\\\" -DVO_MODELS_DIRECTORY=\\\"/home/hyeonu/rerun_project/2_EssentialMatrix/models\\\" -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/opencv5 -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/eigen3 -g -o CMakeFiles/visual_odometry.dir/code/visual_odometry_main.cpp.o -c /home/hyeonu/rerun_project/2_EssentialMatrix/code/visual_odometry_main.cpp",
+  "file": "/home/hyeonu/rerun_project/2_EssentialMatrix/code/visual_odometry_main.cpp",
+  "output": "CMakeFiles/visual_odometry.dir/code/visual_odometry_main.cpp.o"
+},
+{
+  "directory": "/home/hyeonu/rerun_project/2_EssentialMatrix/build",
+  "command": "/usr/bin/g++ -DVO_BLUEPRINT=\\\"/home/hyeonu/rerun_project/2_EssentialMatrix/code/vo_views.rbl\\\" -DVO_MODELS_DIRECTORY=\\\"/home/hyeonu/rerun_project/2_EssentialMatrix/models\\\" -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/opencv5 -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/eigen3 -g -o CMakeFiles/visual_odometry.dir/code/dataset_loader.cpp.o -c /home/hyeonu/rerun_project/2_EssentialMatrix/code/dataset_loader.cpp",
+  "file": "/home/hyeonu/rerun_project/2_EssentialMatrix/code/dataset_loader.cpp",
+  "output": "CMakeFiles/visual_odometry.dir/code/dataset_loader.cpp.o"
+},
+{
+  "directory": "/home/hyeonu/rerun_project/2_EssentialMatrix/build",
+  "command": "/usr/bin/g++ -DVO_BLUEPRINT=\\\"/home/hyeonu/rerun_project/2_EssentialMatrix/code/vo_views.rbl\\\" -DVO_MODELS_DIRECTORY=\\\"/home/hyeonu/rerun_project/2_EssentialMatrix/models\\\" -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/opencv5 -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/eigen3 -g -o CMakeFiles/visual_odometry.dir/code/feature_matching.cpp.o -c /home/hyeonu/rerun_project/2_EssentialMatrix/code/feature_matching.cpp",
+  "file": "/home/hyeonu/rerun_project/2_EssentialMatrix/code/feature_matching.cpp",
+  "output": "CMakeFiles/visual_odometry.dir/code/feature_matching.cpp.o"
+},
+{
+  "directory": "/home/hyeonu/rerun_project/2_EssentialMatrix/build",
+  "command": "/usr/bin/g++ -DVO_BLUEPRINT=\\\"/home/hyeonu/rerun_project/2_EssentialMatrix/code/vo_views.rbl\\\" -DVO_MODELS_DIRECTORY=\\\"/home/hyeonu/rerun_project/2_EssentialMatrix/models\\\" -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/opencv5 -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/eigen3 -g -o CMakeFiles/visual_odometry.dir/code/essential_estimator.cpp.o -c /home/hyeonu/rerun_project/2_EssentialMatrix/code/essential_estimator.cpp",
+  "file": "/home/hyeonu/rerun_project/2_EssentialMatrix/code/essential_estimator.cpp",
+  "output": "CMakeFiles/visual_odometry.dir/code/essential_estimator.cpp.o"
+},
+{
+  "directory": "/home/hyeonu/rerun_project/2_EssentialMatrix/build",
+  "command": "/usr/bin/g++ -DVO_BLUEPRINT=\\\"/home/hyeonu/rerun_project/2_EssentialMatrix/code/vo_views.rbl\\\" -DVO_MODELS_DIRECTORY=\\\"/home/hyeonu/rerun_project/2_EssentialMatrix/models\\\" -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/opencv5 -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/eigen3 -g -o CMakeFiles/visual_odometry.dir/code/pose_recovery.cpp.o -c /home/hyeonu/rerun_project/2_EssentialMatrix/code/pose_recovery.cpp",
+  "file": "/home/hyeonu/rerun_project/2_EssentialMatrix/code/pose_recovery.cpp",
+  "output": "CMakeFiles/visual_odometry.dir/code/pose_recovery.cpp.o"
+},
+{
+  "directory": "/home/hyeonu/rerun_project/2_EssentialMatrix/build",
+  "command": "/usr/bin/g++ -DVO_BLUEPRINT=\\\"/home/hyeonu/rerun_project/2_EssentialMatrix/code/vo_views.rbl\\\" -DVO_MODELS_DIRECTORY=\\\"/home/hyeonu/rerun_project/2_EssentialMatrix/models\\\" -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/opencv5 -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/eigen3 -g -o CMakeFiles/visual_odometry.dir/code/ground_truth.cpp.o -c /home/hyeonu/rerun_project/2_EssentialMatrix/code/ground_truth.cpp",
+  "file": "/home/hyeonu/rerun_project/2_EssentialMatrix/code/ground_truth.cpp",
+  "output": "CMakeFiles/visual_odometry.dir/code/ground_truth.cpp.o"
+},
+{
+  "directory": "/home/hyeonu/rerun_project/2_EssentialMatrix/build",
+  "command": "/usr/bin/g++ -DVO_BLUEPRINT=\\\"/home/hyeonu/rerun_project/2_EssentialMatrix/code/vo_views.rbl\\\" -DVO_MODELS_DIRECTORY=\\\"/home/hyeonu/rerun_project/2_EssentialMatrix/models\\\" -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/opencv5 -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/eigen3 -g -o CMakeFiles/visual_odometry.dir/code/pose_accumulator.cpp.o -c /home/hyeonu/rerun_project/2_EssentialMatrix/code/pose_accumulator.cpp",
+  "file": "/home/hyeonu/rerun_project/2_EssentialMatrix/code/pose_accumulator.cpp",
+  "output": "CMakeFiles/visual_odometry.dir/code/pose_accumulator.cpp.o"
+},
+{
+  "directory": "/home/hyeonu/rerun_project/2_EssentialMatrix/build",
+  "command": "/usr/bin/g++ -DVO_BLUEPRINT=\\\"/home/hyeonu/rerun_project/2_EssentialMatrix/code/vo_views.rbl\\\" -DVO_MODELS_DIRECTORY=\\\"/home/hyeonu/rerun_project/2_EssentialMatrix/models\\\" -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/opencv5 -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/eigen3 -g -o CMakeFiles/visual_odometry.dir/code/rerun_vo_visualizer.cpp.o -c /home/hyeonu/rerun_project/2_EssentialMatrix/code/rerun_vo_visualizer.cpp",
+  "file": "/home/hyeonu/rerun_project/2_EssentialMatrix/code/rerun_vo_visualizer.cpp",
+  "output": "CMakeFiles/visual_odometry.dir/code/rerun_vo_visualizer.cpp.o"
+},
+{
+  "directory": "/home/hyeonu/rerun_project/2_EssentialMatrix/build",
+  "command": "/usr/bin/g++  -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/opencv5 -g -o CMakeFiles/opencv_api_probe.dir/code/opencv_api_probe.cpp.o -c /home/hyeonu/rerun_project/2_EssentialMatrix/code/opencv_api_probe.cpp",
+  "file": "/home/hyeonu/rerun_project/2_EssentialMatrix/code/opencv_api_probe.cpp",
+  "output": "CMakeFiles/opencv_api_probe.dir/code/opencv_api_probe.cpp.o"
+},
+{
+  "directory": "/home/hyeonu/rerun_project/2_EssentialMatrix/build",
+  "command": "/usr/bin/g++  -I/home/hyeonu/rerun_project/2_EssentialMatrix/code -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/opencv5 -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/eigen3 -g -o CMakeFiles/essential_test.dir/tests/essential_test.cpp.o -c /home/hyeonu/rerun_project/2_EssentialMatrix/tests/essential_test.cpp",
+  "file": "/home/hyeonu/rerun_project/2_EssentialMatrix/tests/essential_test.cpp",
+  "output": "CMakeFiles/essential_test.dir/tests/essential_test.cpp.o"
+},
+{
+  "directory": "/home/hyeonu/rerun_project/2_EssentialMatrix/build",
+  "command": "/usr/bin/g++  -I/home/hyeonu/rerun_project/2_EssentialMatrix/code -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/opencv5 -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/eigen3 -g -o CMakeFiles/essential_test.dir/code/essential_estimator.cpp.o -c /home/hyeonu/rerun_project/2_EssentialMatrix/code/essential_estimator.cpp",
+  "file": "/home/hyeonu/rerun_project/2_EssentialMatrix/code/essential_estimator.cpp",
+  "output": "CMakeFiles/essential_test.dir/code/essential_estimator.cpp.o"
+},
+{
+  "directory": "/home/hyeonu/rerun_project/2_EssentialMatrix/build",
+  "command": "/usr/bin/g++  -I/home/hyeonu/rerun_project/2_EssentialMatrix/code -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/opencv5 -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/eigen3 -g -o CMakeFiles/essential_test.dir/code/pose_recovery.cpp.o -c /home/hyeonu/rerun_project/2_EssentialMatrix/code/pose_recovery.cpp",
+  "file": "/home/hyeonu/rerun_project/2_EssentialMatrix/code/pose_recovery.cpp",
+  "output": "CMakeFiles/essential_test.dir/code/pose_recovery.cpp.o"
+},
+{
+  "directory": "/home/hyeonu/rerun_project/2_EssentialMatrix/build",
+  "command": "/usr/bin/g++  -I/home/hyeonu/rerun_project/2_EssentialMatrix/code -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/opencv5 -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/eigen3 -g -o CMakeFiles/essential_test.dir/code/ground_truth.cpp.o -c /home/hyeonu/rerun_project/2_EssentialMatrix/code/ground_truth.cpp",
+  "file": "/home/hyeonu/rerun_project/2_EssentialMatrix/code/ground_truth.cpp",
+  "output": "CMakeFiles/essential_test.dir/code/ground_truth.cpp.o"
+},
+{
+  "directory": "/home/hyeonu/rerun_project/2_EssentialMatrix/build",
+  "command": "/usr/bin/g++  -I/home/hyeonu/rerun_project/2_EssentialMatrix/code -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/opencv5 -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/eigen3 -g -o CMakeFiles/ground_truth_test.dir/tests/ground_truth_test.cpp.o -c /home/hyeonu/rerun_project/2_EssentialMatrix/tests/ground_truth_test.cpp",
+  "file": "/home/hyeonu/rerun_project/2_EssentialMatrix/tests/ground_truth_test.cpp",
+  "output": "CMakeFiles/ground_truth_test.dir/tests/ground_truth_test.cpp.o"
+},
+{
+  "directory": "/home/hyeonu/rerun_project/2_EssentialMatrix/build",
+  "command": "/usr/bin/g++  -I/home/hyeonu/rerun_project/2_EssentialMatrix/code -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/opencv5 -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/eigen3 -g -o CMakeFiles/ground_truth_test.dir/code/ground_truth.cpp.o -c /home/hyeonu/rerun_project/2_EssentialMatrix/code/ground_truth.cpp",
+  "file": "/home/hyeonu/rerun_project/2_EssentialMatrix/code/ground_truth.cpp",
+  "output": "CMakeFiles/ground_truth_test.dir/code/ground_truth.cpp.o"
+},
+{
+  "directory": "/home/hyeonu/rerun_project/2_EssentialMatrix/build",
+  "command": "/usr/bin/g++  -I/home/hyeonu/rerun_project/2_EssentialMatrix/code -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/opencv5 -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/eigen3 -g -o CMakeFiles/pose_accumulator_test.dir/tests/pose_accumulator_test.cpp.o -c /home/hyeonu/rerun_project/2_EssentialMatrix/tests/pose_accumulator_test.cpp",
+  "file": "/home/hyeonu/rerun_project/2_EssentialMatrix/tests/pose_accumulator_test.cpp",
+  "output": "CMakeFiles/pose_accumulator_test.dir/tests/pose_accumulator_test.cpp.o"
+},
+{
+  "directory": "/home/hyeonu/rerun_project/2_EssentialMatrix/build",
+  "command": "/usr/bin/g++  -I/home/hyeonu/rerun_project/2_EssentialMatrix/code -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/opencv5 -isystem /home/hyeonu/rerun_project/.pixi/envs/default/include/eigen3 -g -o CMakeFiles/pose_accumulator_test.dir/code/pose_accumulator.cpp.o -c /home/hyeonu/rerun_project/2_EssentialMatrix/code/pose_accumulator.cpp",
+  "file": "/home/hyeonu/rerun_project/2_EssentialMatrix/code/pose_accumulator.cpp",
+  "output": "CMakeFiles/pose_accumulator_test.dir/code/pose_accumulator.cpp.o"
+}
+]

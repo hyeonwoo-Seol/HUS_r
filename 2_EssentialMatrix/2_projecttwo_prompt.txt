@@ -1,0 +1,1198 @@
+# Implement LiDAR Projection + Optical Flow Visual Odometry in C++
+
+## 1. Project Objective
+
+Extend my existing C++ project to implement a **LiDAR-assisted monocular Visual Odometry pipeline using LiDAR-projected image points and Pyramidal Lucas–Kanade Optical Flow**.
+
+The dataset is NAVER LABS GangnamStation B2.
+
+The goal is to estimate camera motion between consecutive RGB images recorded at 2-second intervals, recover relative rotation and translation direction using the Essential Matrix, resolve translation scale ambiguity using Ground Truth, and compare the estimated camera trajectory with the Ground Truth trajectory in Rerun.
+
+Unlike my first Visual Odometry project, which uses SIFT, ORB, ALIKED, DISK, BFMatcher, and LightGlue, this project must use:
+
+1. LiDAR 3D points projected into the camera image as initial tracking points.
+2. Pyramidal Lucas–Kanade Optical Flow for temporal 2D–2D correspondences.
+3. Essential Matrix estimation with RANSAC.
+4. Relative pose recovery.
+5. Ground Truth-assisted translation scale.
+6. Sequential SE(3) pose accumulation.
+7. Rerun visualization and Ground Truth comparison.
+
+**Do not use feature detectors, feature descriptors, or descriptor matching in this pipeline.**
+
+The purpose of using LiDAR is to provide the initial image points to be tracked. LiDAR-derived 3D distances must not be used to directly estimate the metric translation scale.
+
+Do not use depth maps, PnP, ICP, stereo VO, or multi-camera fusion.
+
+Implement the eight stages specified below.
+
+---
+
+## 2. Official Documentation
+
+Use the official C++ APIs from the following documentation.
+
+### OpenCV 5.0
+
+Main documentation:
+
+https://docs.opencv.org/5.0/
+
+Optical Flow:
+
+https://docs.opencv.org/5.0/main_modules/video_track.html
+
+3D Geometry, Essential Matrix, and Pose Recovery:
+
+https://docs.opencv.org/5.0/main_modules/d_projection.html
+
+Important OpenCV functions include:
+
+- `cv::projectPoints()`
+- `cv::calcOpticalFlowPyrLK()`
+- `cv::undistortPoints()`
+- `cv::findEssentialMat()`
+- `cv::recoverPose()`
+
+Check the actual installed OpenCV version and the corresponding C++ headers and function signatures before implementation.
+
+### Rerun
+
+Getting Started:
+
+https://rerun.io/docs/getting-started
+
+C++ SDK Reference:
+
+https://ref.rerun.io/docs/cpp/
+
+Blueprint loading:
+
+https://rerun.io/docs/howto/visualization/build-a-blueprint-programmatically
+
+Use the actual Rerun C++ SDK rather than copying Python API calls.
+
+### Kapture
+
+Dataset format specification:
+
+https://github.com/naver/kapture/blob/main/kapture_format.adoc
+
+Use the official specification when interpreting sensor poses, camera intrinsics, timestamps, and sensor rig transformations.
+
+---
+
+## 3. Existing Project Environment
+
+The project runs on Ubuntu Linux using:
+
+- C++17 or newer
+- CMake
+- Pixi
+- OpenCV
+- Eigen
+- Rerun C++ SDK
+
+The repository already contains a working C++ Rerun visualization project.
+
+Relevant existing files may include:
+
+- `README.md`
+- `dataset_docs_kr.md`
+- `rerun_docs_kr.md`
+- `CMakeLists.txt`
+- `pixi.toml`
+- `pixi.lock`
+- `code/visualize_kapture_poses.cpp`
+- `code/kapture_views.rbl`
+
+The existing visualization project already supports:
+
+- Loading Kapture camera images.
+- Loading LiDAR PCD point clouds.
+- Reading camera and LiDAR poses.
+- Transforming LiDAR points into camera coordinates.
+- Projecting LiDAR points onto camera images.
+- Visualizing camera poses and trajectories.
+- Displaying RGB images and projected LiDAR points.
+- Navigating frames in Rerun.
+- Exporting `.rrd` recordings.
+
+### Implementation requirements
+
+Before modifying anything:
+
+1. Inspect the actual repository structure.
+2. Read the existing README and dataset documentation.
+3. Inspect the current C++ LiDAR projection code.
+4. Identify reusable dataset loaders, coordinate transformations, and Rerun utilities.
+5. Check whether the first Visual Odometry project is already implemented.
+6. Reuse its Essential Matrix estimator, pose accumulator, Ground Truth scale calculation, and evaluator where appropriate.
+
+Do not duplicate existing functionality unnecessarily.
+
+Do not overwrite or break the existing visualization executable or the feature-based Visual Odometry executable.
+
+Create a separate executable for this project, such as:
+
+`lidar_optical_flow_vo`
+
+Keep the existing Pixi and CMake workflow.
+
+---
+
+# Stage 1 — Dataset Loading and Temporal Synchronization
+
+## Objective
+
+Load synchronized RGB images and LiDAR point clouds for consecutive camera frames.
+
+Use the first continuous recording session of the NAVER LABS GangnamStation B2 dataset.
+
+Initial camera ID:
+
+`40027089_01`
+
+Dataset characteristics:
+
+- Six RGB cameras.
+- Two LiDAR sensors: `lidar0` and `lidar1`.
+- 372 RGB timestamps in the first recording session.
+- 371 consecutive RGB frame pairs.
+- RGB frame interval: 2 seconds.
+- RGB resolution: 2592 × 2048.
+- Approximately synchronized LiDAR scans for the 372 camera timestamps.
+
+The camera and LiDAR timestamps are not exactly identical.
+
+According to the dataset documentation, the time differences for the corresponding measurements are approximately within ±0.05 seconds.
+
+Use a configurable maximum association tolerance, initially 0.1 seconds.
+
+## Required input files
+
+Camera dataset:
+
+- `sensors.txt`
+- `records_camera.txt`
+- `trajectories.txt`
+- `records_data/`
+
+LiDAR dataset:
+
+- `sensors.txt`
+- `records_lidar.txt`
+- `trajectories.txt`
+- `records_data/`
+
+Use the existing project paths and directory conventions.
+
+## Implementation requirements
+
+1. Load camera metadata and intrinsics.
+2. Load image paths and timestamps.
+3. Load LiDAR PCD paths and timestamps.
+4. Associate the nearest LiDAR timestamp with each camera timestamp.
+5. Reject associations outside the configured temporal tolerance.
+6. Ensure that consecutive camera frames belong to the same recording session.
+7. Preserve the original integer timestamp precision.
+8. Support configurable camera IDs.
+9. Support `lidar0`, `lidar1`, or both sensors.
+10. Load images and point clouds sequentially to avoid unnecessary memory consumption.
+
+The LiDAR PCD files contain XYZ coordinates.
+
+Inspect the PCD header and read exactly the declared number of points. Do not interpret arbitrary trailing bytes as additional points.
+
+The additional isolated LiDAR timestamp outside the first continuous session must not be connected to the preceding frame.
+
+Do not attempt to associate the second RGB recording session with nonexistent corresponding LiDAR measurements.
+
+### Expected output
+
+For each valid frame:
+
+- Frame index.
+- Camera timestamp.
+- LiDAR timestamp.
+- RGB image.
+- Camera calibration.
+- LiDAR point cloud.
+- Ground Truth camera pose.
+- Synchronization time difference.
+
+Ground Truth poses must remain separate from the actual Visual Odometry estimation pipeline except for explicitly permitted operations.
+
+---
+
+# Stage 2 — LiDAR-to-Camera Transformation and Image Projection
+
+## Objective
+
+Transform 3D LiDAR points into the camera coordinate system and project them onto the corresponding RGB image.
+
+Reuse the existing C++ projection code where possible.
+
+## Coordinate transformation
+
+Let a LiDAR point be:
+
+\[
+\mathbf P_L=
+\begin{bmatrix}
+X_L\\Y_L\\Z_L
+\end{bmatrix}
+\]
+
+Transform it into camera coordinates:
+
+\[
+\boxed{
+\mathbf P_c=R_{cL}\mathbf P_L+\mathbf t_{cL}
+}
+\]
+
+Here:
+
+- \(R_{cL}\) is the LiDAR-to-camera rotation.
+- \(\mathbf t_{cL}\) is the LiDAR-to-camera translation.
+- \(\mathbf P_L\) is a LiDAR-frame point.
+- \(\mathbf P_c\) is the corresponding camera-frame point.
+
+Project the camera-frame point into the RGB image using the camera intrinsic parameters.
+
+For the ideal pinhole model:
+
+\[
+u=f_x\frac{X_c}{Z_c}+c_x
+\]
+
+\[
+v=f_y\frac{Y_c}{Z_c}+c_y
+\]
+
+The actual dataset includes lens distortion coefficients. Therefore, use `cv::projectPoints()` or an equivalent verified distortion-aware projection implementation.
+
+Do not apply distortion twice.
+
+## Critical requirement — Extrinsic calibration and Ground Truth leakage
+
+The existing Rerun visualization may use per-frame Ground Truth camera and LiDAR poses to project the point cloud into the image.
+
+This is acceptable for visualization, but it must not be silently reused in the Visual Odometry estimation pipeline.
+
+The intended estimator must use a **fixed LiDAR-to-camera extrinsic transformation**, not per-frame Ground Truth poses.
+
+Inspect the actual coordinate frame of the raw PCD points before implementing the transformation.
+
+Do not assume that the PCD coordinates are LiDAR-local or world-aligned without verification.
+
+If the point clouds are sensor-local and a fixed LiDAR-to-camera transform is available, use it.
+
+If the fixed transformation is not directly available, investigate whether it can be calibrated once using a calibration subset of synchronized Ground Truth sensor poses.
+
+Under Kapture's world-to-sensor convention, the candidate transformation is:
+
+\[
+\boxed{
+T_{cL}=T_{cw}(T_{Lw})^{-1}
+}
+\]
+
+Because camera and LiDAR timestamps differ slightly, do not assume that arbitrary nearest-neighbor poses are exactly simultaneous.
+
+Check temporal alignment and verify whether the candidate extrinsics remain approximately constant across several synchronized observations.
+
+If necessary, use a documented calibration-only subset and validate the estimated fixed transformation on other frames.
+
+Save the resulting fixed calibration for subsequent processing.
+
+Clearly report if Ground Truth was used to obtain this calibration.
+
+If the transforms are inconsistent or the actual PCD coordinate convention cannot be established, do not silently introduce per-frame Ground Truth transformations. Report the limitation.
+
+For the runtime VO pipeline:
+
+- A fixed extrinsic calibration is permitted.
+- Per-frame Ground Truth pose-dependent projection is not permitted.
+- Ground Truth-assisted translation scale in Stage 6 is explicitly permitted.
+- Ground Truth comparison during evaluation is explicitly permitted.
+
+## Projection filtering
+
+Reject:
+
+- Invalid or non-finite 3D points.
+- Points behind the camera.
+- Points with invalid or near-zero camera depth.
+- Points projected outside the image boundaries.
+- Invalid projected pixel coordinates.
+
+Use the available LiDAR depth for geometric visibility checks, duplicate projection removal, or occlusion filtering if necessary.
+
+Do not use this depth for metric motion estimation.
+
+### Expected output
+
+For each frame:
+
+- Valid projected 2D pixel coordinates.
+- Corresponding LiDAR point indices.
+- Optional projected depth for filtering and diagnostics.
+- Number of valid and invalid projected points.
+
+---
+
+# Stage 3 — Select LiDAR-Projected Points for Optical Flow
+
+## Objective
+
+Select reliable, spatially distributed tracking points from the projected LiDAR coordinates.
+
+The initial tracking points must come from LiDAR projection.
+
+Do not generate new tracking points using SIFT, ORB, ALIKED, DISK, FAST, or Shi–Tomasi feature detection.
+
+## Point selection
+
+Apply the following filters:
+
+1. Image boundary validation.
+2. Finite-coordinate validation.
+3. Duplicate projected-point removal.
+4. Approximate occlusion handling when appropriate.
+5. Minimum distance between selected points.
+6. Grid-based spatial sampling.
+7. Optional local image-texture or trackability validation.
+
+The purpose of grid-based sampling is to prevent the tracker from using a very large number of points concentrated in a small region of the image.
+
+Use the full image area rather than selecting points only from the image center.
+
+For the initial configuration, support up to approximately 2,000 selected points per frame.
+
+The actual number of selected points may be lower.
+
+Make these parameters configurable:
+
+- Maximum number of tracking points.
+- Grid dimensions.
+- Minimum point separation.
+- Image border margin.
+- Minimum trackability or texture threshold.
+
+## Texture and trackability
+
+A LiDAR point projected onto a textureless wall may not be suitable for Optical Flow.
+
+Optionally evaluate the local image-gradient structure or minimum eigenvalue around the already projected point.
+
+This is permitted because it only evaluates existing LiDAR-derived candidates.
+
+Do not use a feature detector to create replacement points outside the projected LiDAR set.
+
+### Expected output
+
+A vector of 2D tracking points:
+
+\[
+\{\mathbf x_k^{(1)},\ldots,\mathbf x_k^{(N)}\}
+\]
+
+with:
+
+- Selected point count.
+- Spatial distribution.
+- Rejected point count by reason.
+
+---
+
+# Stage 4 — Pyramidal Lucas–Kanade Optical Flow
+
+## Objective
+
+Track the selected LiDAR-projected points from RGB Frame \(k\) to Frame \(k+1\).
+
+Use OpenCV's Pyramidal Lucas–Kanade Optical Flow:
+
+`cv::calcOpticalFlowPyrLK()`
+
+The function must receive the projected 2D points as its initial tracking coordinates.
+
+No feature descriptors or descriptor matching are required.
+
+## Processing
+
+1. Convert the two RGB images into grayscale.
+2. Load the valid projected 2D points from Stage 3.
+3. Track these points from Frame \(k\) to Frame \(k+1\).
+4. Inspect Optical Flow status and error values.
+5. Reject invalid or unsuccessful tracks.
+6. Validate destination image boundaries.
+7. Perform a Forward–Backward consistency check.
+8. Preserve the original point indices and matched coordinate pairs.
+
+## Initial Optical Flow settings
+
+Use configurable parameters with the following starting values:
+
+- Algorithm: Pyramidal Lucas–Kanade.
+- Window size: 21×21 or 31×31.
+- Maximum pyramid level: 3–5.
+- Maximum iterations: 30.
+- Termination epsilon: 0.01.
+- Forward–Backward error threshold: initially 1–2 pixels.
+
+These are initial experimental parameters, not verified optimal settings for this dataset.
+
+The frame interval is approximately 2 seconds, so relatively large apparent image motion is possible.
+
+Make the window size, pyramid level, iteration count, and threshold configurable.
+
+Do not claim that Pyramidal Lucas–Kanade will reliably track every projected point.
+
+## Forward–Backward consistency check
+
+First track:
+
+\[
+\mathbf x_k^{(i)}
+\rightarrow
+\mathbf x_{k+1}^{(i)}
+\]
+
+Then track backward:
+
+\[
+\mathbf x_{k+1}^{(i)}
+\rightarrow
+\hat{\mathbf x}_k^{(i)}
+\]
+
+Calculate the Forward–Backward error:
+
+\[
+\boxed{
+e_i^{FB}
+=
+\left\|
+\mathbf x_k^{(i)}-\hat{\mathbf x}_k^{(i)}
+\right\|
+}
+\]
+
+Discard points whose error exceeds the configured threshold.
+
+Also reject non-finite results and failed forward or backward tracking statuses.
+
+## Frame processing policy
+
+For every consecutive frame pair, generate a fresh set of tracking points from the LiDAR scan associated with Frame \(k\).
+
+Do not assume that a point successfully tracked from one pair can be tracked continuously across the entire recording session.
+
+Each 2-second frame pair must produce its own valid 2D–2D correspondence list.
+
+## Expected output
+
+Matched image points:
+
+\[
+\boxed{
+\mathbf x_k^{(i)}
+\leftrightarrow
+\mathbf x_{k+1}^{(i)}
+}
+\]
+
+Record:
+
+- Initial projected point count.
+- Selected tracking point count.
+- Forward tracking success count.
+- Forward–Backward accepted count.
+- Mean or median Forward–Backward error.
+- Optical Flow processing time.
+
+These matched point pairs will be passed directly into Essential Matrix estimation.
+
+---
+
+# Stage 5 — Essential Matrix Estimation and Relative Pose Recovery
+
+## Objective
+
+Estimate the relative camera rotation and translation direction from the Optical Flow correspondences.
+
+Use the same mathematical pipeline as the first feature-based Visual Odometry project.
+
+If that project already provides reusable C++ functions for Essential Matrix estimation and pose recovery, reuse them.
+
+## Camera coordinate normalization
+
+Use the camera intrinsics and distortion coefficients to convert the matched pixel coordinates to undistorted normalized coordinates.
+
+Use:
+
+`cv::undistortPoints()`
+
+For corresponding normalized points:
+
+\[
+\mathbf x_k^{(i)}
+\leftrightarrow
+\mathbf x_{k+1}^{(i)}
+\]
+
+estimate the Essential Matrix:
+
+\[
+\boxed{
+(\mathbf x_{k+1}^{(i)})^T E\mathbf x_k^{(i)}=0
+}
+\]
+
+where:
+
+\[
+E=[\mathbf t]_\times R
+\]
+
+Use:
+
+`cv::findEssentialMat()`
+
+with RANSAC.
+
+The RANSAC threshold must be consistent with the actual coordinate system. If using normalized coordinates, do not accidentally apply a pixel-space threshold directly.
+
+Use the same camera normalization, RANSAC threshold, confidence, and iteration policy as the first Visual Odometry project wherever practical.
+
+## Relative pose recovery
+
+Use:
+
+`cv::recoverPose()`
+
+Recover:
+
+\[
+\boxed{
+R_k,\hat{\mathbf t}_k
+}
+\]
+
+with:
+
+\[
+\|\hat{\mathbf t}_k\|=1
+\]
+
+Define the relative transformation consistently:
+
+\[
+\mathbf p_{c_{k+1}}
+=
+R_k\mathbf p_{c_k}
++
+\hat{\mathbf t}_k
+\]
+
+The recovered translation direction must be interpreted in the destination camera coordinate frame, not directly as a world-space displacement.
+
+Use the RANSAC inlier mask during pose recovery and preserve the final cheirality-filtered inlier mask.
+
+## Degeneracy and failure handling
+
+Reject or flag frame pairs with:
+
+- Insufficient valid correspondences.
+- Invalid Essential Matrix output.
+- Insufficient RANSAC support.
+- Invalid rotation matrices.
+- Failed pose recovery.
+- Severe degeneracy or insufficient parallax.
+- Non-finite translation directions.
+
+Record all failures.
+
+Never use Ground Truth rotation or translation direction to replace an unsuccessful or inaccurate estimate.
+
+## Expected output
+
+For every valid frame pair:
+
+- Essential Matrix.
+- Relative rotation matrix.
+- Unit translation direction.
+- RANSAC inlier count and ratio.
+- Final pose-recovery inlier count.
+- Pose estimation status.
+- Estimation processing time.
+
+---
+
+# Stage 6 — Resolve Translation Scale Ambiguity Using Ground Truth
+
+## Objective
+
+Use the same Ground Truth-assisted scale correction as the first Visual Odometry project.
+
+This is a deliberate evaluation setup.
+
+Do not attempt to estimate metric translation from LiDAR ranges, PnP, or depth-map information.
+
+## Kapture pose convention
+
+The Ground Truth poses are world-to-camera transformations:
+
+\[
+\mathbf p_c
+=
+R_{cw}\mathbf p_w+\mathbf t_{cw}
+\]
+
+Calculate the camera center in world coordinates:
+
+\[
+\boxed{
+\mathbf C_w
+=
+-R_{cw}^{T}\mathbf t_{cw}
+}
+\]
+
+Do not directly interpret the translation field from `trajectories.txt` as the world-space camera position.
+
+## Scale computation
+
+For consecutive Ground Truth camera centers:
+
+\[
+\boxed{
+s_k^{GT}
+=
+\left\|
+\mathbf C_{k+1}^{GT}
+-
+\mathbf C_k^{GT}
+\right\|
+}
+\]
+
+Apply this magnitude to the recovered translation direction:
+
+\[
+\boxed{
+\mathbf t_k^{est}
+=
+s_k^{GT}\hat{\mathbf t}_k
+}
+\]
+
+Requirements:
+
+1. Use Ground Truth only to obtain the frame-to-frame translation magnitude.
+2. Preserve the estimated translation direction.
+3. Preserve the estimated rotation.
+4. Do not correct the pose using the Ground Truth position or orientation.
+5. Do not reset the estimated pose at each frame.
+6. Do not add drift correction using future Ground Truth poses.
+7. Handle near-zero GT translation separately.
+8. Verify the distance unit before reporting results in meters.
+
+Explicitly identify this configuration as:
+
+**Ground-Truth-assisted monocular Visual Odometry scale correction.**
+
+Also document that the LiDAR-to-camera extrinsic calibration may have been obtained using a separate Ground Truth calibration procedure, if applicable.
+
+Do not describe the resulting pipeline as completely Ground-Truth-independent.
+
+---
+
+# Stage 7 — Accumulate Relative Poses
+
+## Objective
+
+Accumulate the estimated relative rotations and scaled translations to reconstruct the camera trajectory.
+
+Use Eigen and consistent SE(3) transformations.
+
+Construct:
+
+\[
+T_{c_{k+1}c_k}^{est}
+=
+\begin{bmatrix}
+R_k & \mathbf t_k^{est}\\
+\mathbf 0^T & 1
+\end{bmatrix}
+\]
+
+Then accumulate world-to-camera transforms:
+
+\[
+\boxed{
+T_{c_{k+1}w}^{est}
+=
+T_{c_{k+1}c_k}^{est}
+T_{c_kw}^{est}
+}
+\]
+
+Initialize the first estimated pose using the first Ground Truth camera pose.
+
+This initial alignment must be consistent with the first feature-based Visual Odometry project.
+
+After accumulation, obtain the camera center in world coordinates:
+
+\[
+\boxed{
+\mathbf C_k^{est}
+=
+-(R_{cw,k}^{est})^T\mathbf t_{cw,k}^{est}
+}
+\]
+
+## Important requirements
+
+- Maintain one consistent coordinate convention.
+- Apply relative rotations and translations in the correct order.
+- Do not add camera-frame translations directly to world-space camera centers.
+- Keep estimated poses and Ground Truth poses in separate data structures.
+- Do not use Ground Truth to correct accumulated orientation drift or translation-direction drift.
+- Verify homogeneous transformation composition with unit tests.
+- Preserve frame indices and timestamps.
+
+If a relative pose estimation fails, do not silently replace the result with Ground Truth.
+
+Instead:
+
+- Mark the transition as invalid.
+- Preserve failure information.
+- Avoid presenting fabricated continuous estimated poses.
+- Represent valid trajectory segments separately when necessary.
+
+Any recovery or reinitialization policy must be explicit and must not introduce hidden Ground Truth corrections.
+
+## Expected output
+
+A sequence of estimated camera poses containing:
+
+- Frame index.
+- Timestamp.
+- Estimated rotation.
+- Estimated translation.
+- Estimated camera center in world coordinates.
+- Validity status.
+
+---
+
+# Stage 8 — Rerun Visualization and Ground Truth Comparison
+
+## Objective
+
+Extend the existing Rerun C++ visualization to display:
+
+1. Ground Truth and estimated camera trajectories.
+2. LiDAR-projected image points.
+3. Optical Flow tracking results.
+4. Per-frame tracking and pose-estimation metrics.
+
+Use the actual Rerun C++ SDK.
+
+Preserve the existing Rerun Viewer functionality.
+
+## View A — 3D Trajectory View
+
+Display both trajectories in a common world coordinate system.
+
+Required visual elements:
+
+- Ground Truth trajectory in green or cyan.
+- Optical Flow estimated trajectory in orange or red.
+- Camera positions for each frame.
+- Local camera coordinate axes.
+- Current-frame camera position.
+- Clearly separated valid trajectory segments.
+- Optional camera frustums.
+
+Use suitable Rerun archetypes such as:
+
+- `rerun::Points3D`
+- `rerun::LineStrips3D`
+- `rerun::Arrows3D`
+- `rerun::Transform3D`
+
+Verify the exact API signatures against the installed Rerun C++ SDK.
+
+The two trajectories must share the same initial pose.
+
+Do not silently realign the estimated trajectory at later frames using Ground Truth.
+
+## View B — LiDAR Projection
+
+Display the selected RGB image together with the projected LiDAR tracking points.
+
+Visual requirements:
+
+- Show the original camera image.
+- Display the valid projected LiDAR points.
+- Distinguish selected tracking points from rejected points.
+- Optionally color-code projected LiDAR points for visualization.
+- Display the current camera ID and frame index.
+- Display the number of projected and selected points.
+
+The 2D point positions must be consistent with the original RGB image resolution and camera distortion model.
+
+Do not display LiDAR points from a different timestamp as if they belong to the selected frame.
+
+## View C — Optical Flow Tracking
+
+Display the optical flow results between consecutive RGB frames.
+
+Requirements:
+
+- Show the initial tracking points from Frame \(k\).
+- Show the corresponding tracked positions from Frame \(k+1\).
+- Draw arrows or lines indicating image displacement.
+- Differentiate successful tracks from rejected tracks.
+- Highlight the final RANSAC inlier correspondences.
+- Display the relevant frame pair and timestamps.
+
+Use OpenCV drawing utilities or suitable Rerun 2D primitives.
+
+The visualization should make it possible to understand where tracking failed.
+
+For example, distinguish:
+
+- Points rejected before tracking.
+- Points rejected by Optical Flow status.
+- Points rejected by Forward–Backward consistency.
+- Points rejected by Essential Matrix RANSAC.
+
+## View D — Per-Frame Metrics
+
+Display the following values for each frame pair:
+
+- Camera ID.
+- Frame index.
+- Camera timestamp.
+- LiDAR timestamp.
+- Synchronization error.
+- Valid projected LiDAR point count.
+- Selected tracking point count.
+- Optical Flow successful track count.
+- Forward–Backward accepted count.
+- RANSAC inlier count.
+- RANSAC inlier ratio.
+- Recovered relative rotation.
+- Recovered translation direction.
+- Applied Ground Truth translation scale.
+- Relative rotation error.
+- Relative translation-direction error.
+- Pose estimation success or failure.
+- Processing time.
+
+Calculate relative Ground Truth motion using:
+
+\[
+\boxed{
+T_{c_{k+1}c_k}^{GT}
+=
+T_{c_{k+1}w}^{GT}
+\left(T_{c_kw}^{GT}\right)^{-1}
+}
+\]
+
+Compare the estimated rotation with the corresponding Ground Truth relative rotation.
+
+Compare estimated and Ground Truth relative translation directions only when the Ground Truth translation magnitude is sufficiently large.
+
+Report rotation and translation-direction errors in degrees.
+
+Basic trajectory position errors may also be displayed, but do not implement a new full SLAM benchmarking framework.
+
+## Rerun Timeline
+
+Use a shared frame-index timeline.
+
+When the user selects a frame, the following data must correspond to that frame:
+
+- LiDAR projection.
+- Optical Flow tracking.
+- Current estimated pose.
+- Current Ground Truth pose.
+- Estimation metrics.
+
+Handle the first frame, which does not yet have a previous frame pair, explicitly.
+
+Do not accidentally show stale tracking data from the previous frame when the current frame contains no valid correspondences.
+
+## Rerun Blueprint
+
+Reuse the existing `.rbl` Blueprint where possible.
+
+Extend or create a separate Blueprint for the Optical Flow VO executable if needed.
+
+Use the documented C++ file-loading functionality rather than nonexistent C++ Python-style Blueprint construction APIs.
+
+Support:
+
+- Opening the Rerun Viewer.
+- Writing results to an `.rrd` recording.
+
+---
+
+## 4. Shared Architecture With the First VO Project
+
+The first project uses:
+
+RGB images → Feature Extraction → Descriptor Matching → Essential Matrix → Relative Pose → GT Scale → Pose Accumulation.
+
+This second project uses:
+
+LiDAR → Camera Projection → Optical Flow → Essential Matrix → Relative Pose → GT Scale → Pose Accumulation.
+
+Both projects should produce a common representation of 2D–2D correspondences.
+
+For example, use a shared correspondence structure containing:
+
+- Previous-frame image point.
+- Next-frame image point.
+- Optional source point index.
+- Optional tracking error or confidence.
+- Correspondence validity.
+
+The following modules should be shared between both projects where possible:
+
+- Kapture dataset loading.
+- Essential Matrix estimation.
+- Relative pose recovery.
+- Ground Truth pose parsing.
+- Translation scale calculation.
+- Pose accumulation.
+- Pose error calculation.
+- Common Rerun trajectory visualization.
+
+The following modules are specific to this second project:
+
+- LiDAR loading and synchronization.
+- Fixed LiDAR-to-camera extrinsic calibration.
+- LiDAR point projection.
+- Projected-point filtering and selection.
+- Optical Flow tracking.
+- Forward–Backward validation.
+- LiDAR projection and Optical Flow visualization.
+
+Do not create a second, mathematically inconsistent pose-estimation pipeline if the existing one can be reused.
+
+---
+
+## 5. Suggested C++ Code Organization
+
+Inspect the existing repository before deciding on exact filenames.
+
+A possible organization is:
+
+- `lidar_loader.cpp`
+- `lidar_projector.cpp`
+- `projected_point_selector.cpp`
+- `optical_flow_tracker.cpp`
+- `lidar_optical_flow_vo_main.cpp`
+
+Reuse existing shared modules such as:
+
+- `dataset_loader.cpp`
+- `essential_estimator.cpp`
+- `pose_accumulator.cpp`
+- `ground_truth.cpp`
+- `evaluator.cpp`
+- `rerun_visualizer.cpp`
+
+Create corresponding header files where appropriate.
+
+Do not duplicate source files solely to match this example layout.
+
+Keep the code modular, readable, and maintainable.
+
+---
+
+## 6. Execution Configuration
+
+Provide a command-line interface that supports:
+
+- Dataset root path.
+- Camera ID.
+- Selected LiDAR sensor or both sensors.
+- Starting frame index.
+- Number of frames.
+- LiDAR-to-camera calibration path.
+- Maximum camera–LiDAR timestamp difference.
+- Maximum projected tracking point count.
+- Optical Flow window size.
+- Optical Flow pyramid level.
+- Forward–Backward threshold.
+- RANSAC settings.
+- Rerun output path.
+
+Example intended command:
+
+`pixi run ./build/lidar_optical_flow_vo --dataset ./dataset --camera 40027089_01 --lidar both --start 0 --frames 20`
+
+Example with Rerun recording:
+
+`pixi run ./build/lidar_optical_flow_vo --dataset ./dataset --camera 40027089_01 --lidar both --start 0 --frames 20 --output ./lidar_optical_flow_vo.rrd`
+
+These are intended interface examples. Implement the actual argument parser and document the supported flags.
+
+---
+
+## 7. Development and Validation Strategy
+
+Implement the project incrementally.
+
+### Development order
+
+1. Inspect and reuse the existing C++ project.
+2. Validate camera–LiDAR timestamp association.
+3. Verify the raw LiDAR coordinate convention.
+4. Obtain and validate a fixed LiDAR-to-camera transformation.
+5. Project LiDAR points into a single RGB image.
+6. Select suitable tracking points.
+7. Run Optical Flow on one consecutive image pair.
+8. Apply Forward–Backward filtering.
+9. Estimate the Essential Matrix.
+10. Recover relative rotation and translation direction.
+11. Apply Ground Truth translation scale.
+12. Accumulate estimated poses.
+13. Visualize all results in Rerun.
+14. Process the first 10–20 frames.
+15. Extend processing to the entire first recording session.
+
+### Required validation
+
+Test:
+
+- Timestamp matching and tolerance limits.
+- LiDAR PCD parsing.
+- Quaternion normalization and coordinate transformations.
+- Fixed LiDAR-to-camera extrinsic consistency.
+- Correct LiDAR point projection.
+- Distortion handling.
+- Optical Flow input and output point indexing.
+- Forward–Backward error calculation.
+- Normalized image coordinates.
+- Essential Matrix inlier-mask handling.
+- Relative SE(3) transformation composition.
+- GT-based translation scale calculation.
+- Rerun timeline synchronization.
+- Missing-data and failed-estimation behavior.
+
+Use deterministic numerical configurations where feasible.
+
+Distinguish untested functionality from functionality that has actually passed validation.
+
+### Quantitative diagnostics
+
+Collect the following information for each frame pair:
+
+- Projection success rate.
+- Tracking success rate.
+- Forward–Backward rejection rate.
+- Essential Matrix inlier ratio.
+- Relative rotation error.
+- Relative translation-direction error.
+- Pose estimation failure rate.
+- Total processing time.
+
+Use consistent evaluation conventions with the first VO project.
+
+The experiment should later allow comparison of the two correspondence-generation methods on identical camera frame pairs.
+
+---
+
+## 8. Deliverables
+
+Make actual changes to the repository.
+
+Deliver:
+
+1. Working C++ implementation of the eight stages.
+2. A separate LiDAR + Optical Flow VO executable.
+3. Updated CMake configuration.
+4. Updated Pixi dependencies only if necessary.
+5. Reusable shared VO modules.
+6. Validated LiDAR-to-camera calibration handling.
+7. Rerun trajectory and Optical Flow visualization.
+8. Updated or additional Rerun Blueprint configuration.
+9. Updated README with build and execution instructions.
+10. Mathematical and integration tests.
+11. A concise summary of completed functionality, validation results, and remaining limitations.
+
+Preserve the existing build workflow:
+
+`pixi install`
+
+`pixi run cmake -S . -B build -DCMAKE_BUILD_TYPE=Release`
+
+`pixi run cmake --build build --parallel`
+
+The original visualization executable and first Visual Odometry executable must continue to build.
+
+Do not commit the dataset files, temporary build artifacts, or `.rrd` output files.
+
+If the dataset is unavailable in the execution environment, perform all possible synthetic and unit tests and clearly explain what could not be tested.
+
+---
+
+## 9. Explicit Scope Restrictions
+
+Do not add:
+
+- SIFT, ORB, ALIKED, DISK, or other feature extraction pipelines.
+- Descriptor computation.
+- BFMatcher or LightGlue.
+- PnP pose estimation.
+- Depth-map processing.
+- Direct LiDAR-based metric translation estimation.
+- ICP or LiDAR Odometry.
+- Bundle adjustment.
+- Loop closure.
+- Pose graph optimization.
+- Multi-camera fusion.
+- Full SLAM functionality.
+
+The existing LiDAR measurements are used to generate image tracking points.
+
+The estimated camera motion must come from:
+
+**LiDAR-projected 2D points → Optical Flow correspondences → Essential Matrix → Relative R, t.**
+
+Translation scale must be corrected using the explicitly specified Ground Truth distance method.
+
+---
+
+## 10. Final Instructions
+
+Inspect the existing repository and official documentation before implementation.
+
+Prioritize:
+
+1. Correct coordinate frames and transformations.
+2. Avoiding unintended Ground Truth leakage.
+3. Reliable LiDAR point projection.
+4. Robust Optical Flow correspondence filtering.
+5. Correct Essential Matrix and relative pose estimation.
+6. Consistent translation scale correction.
+7. Reuse of the first Visual Odometry project's shared components.
+8. Synchronized and interpretable Rerun visualization.
+
+Do not stop after generating a design proposal.
+
+**Implement the requested features, build the executable, run the available tests, and report the actual results.**
+
+If fixed LiDAR-to-camera calibration cannot be established reliably, do not substitute per-frame Ground Truth projection without disclosure. Implement and validate all independent components, and report the calibration limitation clearly.
+
+The completed project should allow me to select a camera, process consecutive RGB frames using LiDAR-projected points and Optical Flow, estimate the camera trajectory through Essential Matrix decomposition, apply Ground Truth-assisted translation scale, and compare the result visually and quantitatively against Ground Truth in Rerun.
