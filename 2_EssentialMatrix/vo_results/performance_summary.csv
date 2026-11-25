@@ -1,7 +1,0 @@
-extractor,matcher,processed_pairs,successful_pairs,failed_pairs,total_algorithm_ms,average_algorithm_ms,cpu_instructions,flops,measurement_method,measurement_scope
-SIFT,BF,9,9,0,6458.455269,717.606141,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output
-ORB,BF,9,0,9,1465.234040,162.803782,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output
-ALIKED,BF,9,1,8,7509.746530,834.416281,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output
-DISK,BF,9,1,8,9903.639723,1100.404414,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output
-ALIKED,LightGlue,9,9,0,13594.981945,1510.553549,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output
-DISK,LightGlue,9,9,0,48512.132584,5390.236954,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output

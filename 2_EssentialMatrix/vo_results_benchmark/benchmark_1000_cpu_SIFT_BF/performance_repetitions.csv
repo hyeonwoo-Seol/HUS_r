@@ -1,0 +1,4 @@
+repetition,extractor,matcher,processed_pairs,successful_pairs,failed_pairs,extract_first_ms,extract_second_ms,match_ms,essential_ms,pose_ms,scale_ms,accumulation_ms,total_algorithm_ms
+0,SIFT,BF,9,9,0,2542.843567,2253.661880,13.286176,569.818371,1.611629,0.205039,0.120795,5381.570419
+1,SIFT,BF,9,9,0,2389.842337,2208.170923,12.826820,569.823250,1.658241,0.202847,0.121634,5182.668693
+2,SIFT,BF,9,9,0,2556.266488,2281.478019,11.122201,572.198812,1.627954,0.204646,0.121400,5423.043503

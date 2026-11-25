@@ -1,0 +1,2 @@
+extractor,matcher,initialization_ms,warmup_passes,repetitions
+SIFT,BF,106.527702,1,3

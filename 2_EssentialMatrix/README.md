@@ -158,13 +158,23 @@ Release 빌드 후 같은 데이터의 각 조합을 별도 프로세스로 실�
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
-python3 tools/benchmark.py build/visual_odometry ../dataset ./benchmark_results ./models 1
+python3 tools/benchmark.py build/visual_odometry ../dataset ./benchmark_results ./models 9
 ```
 
-마지막 숫자는 프레임 쌍 수입니다. `benchmark_results/performance_pairs.csv`와 `performance_summary.csv`에 여섯 조합의 결과가 저장됩니다. 각 프로세스는 동일한 프레임을 사용하며 시각화, Rerun, YAML, 이미지 및 궤적 파일 생성을 생략합니다. `build/visual_odometry ../dataset ./benchmark_results ./models 1 --benchmark`로 한 프로세스에서 여섯 조합을 직접 실행할 수도 있습니다. 이 경우 현재 `individual` 모드에서는 CSV가 `benchmark_results/individual/`에 저장됩니다. 단일 조합은 `--benchmark ALIKED_BF`처럼 선택할 수 있습니다. 일반 실행은 기존 파일에 더해 두 성능 CSV를 저장합니다.
+마지막 숫자는 프레임 쌍 수입니다. 기본값은 전체 쌍을 이용한 워밍업 1회와 측정 10회입니다. `--warmups 0 --repetitions 3 --config ORB_BF`로 변경할 수 있고 `--config`를 반복해 여러 조합을 선택할 수 있습니다. 각 실행은 새 `benchmark_results/run_*` 디렉터리를 만들어 기존 결과를 덮어쓰지 않습니다. 단일 조합은 다음과 같이 직접 실행할 수도 있습니다 (워밍업과 반복 횟수는 선택 사항).
 
-시간은 `steady_clock`의 실제 경과 시간(ms)입니다. 각 단계는 함수 전체를 측정하므로 특징 추출의 이미지 전처리·후처리와 추출기 생성, LightGlue 매처 생성과 모델 로딩이 포함됩니다. 전체 시간은 각 단계의 합이 아니라 전체 처리 구간을 직접 측정합니다. 일반 모드에서는 중간의 YAML·이미지 저장과 시각화 구간을 일시 중지하고 다시 측정합니다. 이미지 디코딩, 결과 CSV 기록, Rerun, 평가 오차 계산은 제외합니다. 실패한 단계에서 소비한 시간도 포함합니다. 실행되지 않은 단계의 시간은 0이며, `status=ok`는 상대 포즈 복구와 스케일 적용 후 포즈 전이가 모두 성공한 경우입니다. 누적 모드에서 이전 실패로 궤적이 차단된 전이도 실패입니다. 평균은 성공 여부와 관계없이 시도한 모든 쌍에 대한 평균입니다. 시간은 측정값이며 OS 스케줄링 등의 영향을 받습니다.
+```bash
+build/visual_odometry ../dataset ./new_results ./models 9 --benchmark ORB_BF 1 10
+```
 
-Ubuntu의 `perf stat -e instructions`는 각 프로세스 및 상속된 스레드의 하드웨어 명령어 수를 기록합니다. 이 값은 알고리즘 구간만의 값이 아니라 프로그램 시작, 모델 및 이미지 로딩, 초기화, 성능 CSV 기록 등 **전체 프로세스**를 포함합니다. 하드웨어 카운터를 사용할 수 없거나 권한이 없으면 시간 측정은 계속하고 `unavailable`로 기록합니다. perf 카운터는 운영체제 권한과 하드웨어 지원에 의존하며 multiplexing이 발생하면 perf의 보정값일 수 있습니다. [Linux perf 보안 문서](https://docs.kernel.org/admin-guide/perf-security.html)를 참고하세요.
+직접 실행 시 조합 선택은 필수이며 기존 성능 CSV가 있는 디렉터리는 거부합니다. `individual` 궤적 모드의 직접 실행 결과는 `individual/` 하위 디렉터리에 저장됩니다. 일반 실행의 동작과 CSV 형식은 그대로입니다.
 
-FLOP 수는 모두 `unavailable`입니다. [OpenCV DNN의 `getFLOPS`](https://docs.opencv.org/5.0/main_modules/classcv_1_1dnn_1_1Net.html)는 지정한 입력 형태에 대한 모델 연산량 계산을 제공하지만, 이미지 전처리와 후처리, 전통적인 특징점·매칭 및 RANSAC·포즈 계산을 포함한 실제 전체 파이프라인의 연산량을 제공하지 않습니다. 따라서 이를 실제 전체 FLOP 측정값으로 표시하지 않습니다. CPU 명령어 수에서 FLOP를 추정하지도 않습니다. 반복 벤치마크가 필요하면 출력 디렉터리를 달리하여 여러 번 실행하고 각 실행의 평균을 비교하세요.
+`--perf`는 가능할 때 조합별 프로세스 전체 (워밍업, 측정, 로딩, 출력 포함)의 명령어 수를 별도 `*.perf.csv`에 기록합니다. 권한이나 지원이 없으면 시간 측정만 수행합니다.
+
+각 `run_*`에는 모든 조합의 통합 CSV와 조합별 하위 디렉터리가 있습니다. `performance_pairs.csv`는 측정 반복별·쌍별 단계 시간과 성공 여부, `performance_repetitions.csv`는 반복별 각 단계의 전체 쌍 합계와 성공·실패 수를 기록합니다. `performance_summary.csv`의 각 행은 조합과 단계별 반복 합계의 평균, **중앙값** (대표 시간), 최솟값, 최댓값, 모집단 표준편차입니다. `initialization.csv`는 데이터셋 생성부터 첫 프레임 로딩과 트랙 설정까지의 시간 및 워밍업·반복 횟수입니다. 반복 인덱스는 0부터 시작하며 워밍업은 CSV 측정값에 포함되지 않습니다. 다음 명령으로 통합 결과의 행 수, 성공 수, 합계와 통계를 확인할 수 있습니다.
+
+```bash
+python3 tests/benchmark_results_test.py benchmark_results/run_...
+```
+
+시간은 `steady_clock`의 실제 경과 시간(ms)이며 이미지 디코딩과 결과 출력은 제외합니다. 각 단계는 함수 전체를 측정하므로 추출기와 매처 생성, 모델 로딩 및 전후처리를 포함합니다. 이 객체들은 매 쌍마다 생성되므로 그 비용은 초기화 CSV가 아니라 측정 단계에 포함됩니다. 전체 시간은 단계 합이 아니라 전체 처리 구간을 직접 측정하며, 실패한 단계에서 소비한 시간도 포함합니다. 실행되지 않은 단계는 0입니다. `status=ok`는 기존과 같이 포즈 복구와 포즈 전이가 모두 성공한 경우입니다. 각 반복은 동일한 프레임 순서와 초기 누적 포즈 및 OpenCV RNG 상태에서 시작합니다. OS 스케줄링, CPU 주파수, 열 상태, 캐시, 다른 프로세스의 부하와 OpenCV 내부 실행에 따라 측정값은 달라질 수 있습니다. 초기화 CSV는 프로세스 시작 이전 비용과 각 호출에서 반복되는 모델 생성 비용을 포함하지 않습니다.

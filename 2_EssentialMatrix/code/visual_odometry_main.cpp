@@ -16,6 +16,10 @@
 #include <fstream>
 #include <iomanip>
 #include <map>
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <vector>
 #include <iostream>
 #include <optional>
 #include <stdexcept>
@@ -118,8 +122,8 @@ void save_result(const fs::path& path, const kapture::Frame& a, const kapture::F
 }
 }
 int main(int argc, char** argv) {
-    if (argc > 7) {
-        std::cerr << "Usage: " << argv[0] << " [dataset_root] [output_directory] [models_directory] [pair_count] [recording.rrd|--viewer|--benchmark] [SIFT_BF|ORB_BF|ALIKED_BF|DISK_BF|ALIKED_LightGlue|DISK_LightGlue]\n";
+    if (argc > 9) {
+        std::cerr << "Usage: " << argv[0] << " [dataset_root] [output_directory] [models_directory] [pair_count] [recording.rrd|--viewer|--benchmark] [SIFT_BF|ORB_BF|ALIKED_BF|DISK_BF|ALIKED_LightGlue|DISK_LightGlue] [warmup_passes] [repetitions]\n";
         return 1;
     }
     try {
@@ -130,6 +134,19 @@ int main(int argc, char** argv) {
         const bool benchmark = argc > 5 && std::string(argv[5]) == "--benchmark";
         if (argc > 6 && !benchmark) throw std::invalid_argument("Configuration selection requires --benchmark");
         const std::string selected = argc > 6 ? argv[6] : "";
+        if (benchmark && selected.empty()) throw std::invalid_argument("Select one configuration, or use tools/benchmark.py to run all configurations in separate processes");
+        auto count_arg = [&](int index, unsigned long fallback, bool allow_zero) {
+            if (argc <= index) return fallback;
+            const std::string value = argv[index];
+            if (value.empty() || value.find_first_not_of("0123456789") != std::string::npos) throw std::invalid_argument("Invalid benchmark pass count");
+            const auto n = std::stoul(value);
+            if ((!allow_zero && n == 0) || n > 100000) throw std::invalid_argument("Invalid benchmark pass count");
+            return n;
+        };
+        if (!benchmark && argc > 7) throw std::invalid_argument("Pass counts require --benchmark");
+        const auto warmups = benchmark ? count_arg(7, 1, true) : 0;
+        const auto repetitions = benchmark ? count_arg(8, 10, false) : 1;
+        const auto initialization_start = Clock::now();
         const bool individual = kTrajectoryMode == "individual";
         const kapture::DatasetLoader dataset(argc > 1 ? argv[1] : "../dataset");
         fs::path output = argc > 2 ? argv[2] : "vo_results";
@@ -158,10 +175,23 @@ int main(int argc, char** argv) {
             for (const auto& config : configs) if (selected == std::string(config.feature) + "_" + config.matcher) found = true;
             if (!found) throw std::invalid_argument("Unknown benchmark configuration: " + selected);
         }
+        if (benchmark && (fs::exists(output / "performance_pairs.csv") || fs::exists(output / "performance_summary.csv") || fs::exists(output / "performance_repetitions.csv") || fs::exists(output / "initialization.csv")))
+            throw std::runtime_error("Benchmark output already exists; choose a new output directory");
         std::ofstream perf_pairs(output / "performance_pairs.csv"), perf_summary(output / "performance_summary.csv");
         if (!perf_pairs || !perf_summary) throw std::runtime_error("Cannot write performance CSV files");
+        if (benchmark) perf_pairs << "repetition,";
         perf_pairs << "pair,extractor,matcher,status,extract_first_ms,extract_second_ms,match_ms,essential_ms,pose_ms,scale_ms,accumulation_ms,total_algorithm_ms\n" << std::fixed << std::setprecision(6);
-        perf_summary << "extractor,matcher,processed_pairs,successful_pairs,failed_pairs,total_algorithm_ms,average_algorithm_ms,cpu_instructions,flops,measurement_method,measurement_scope\n" << std::fixed << std::setprecision(6);
+        if (benchmark) perf_summary << "extractor,matcher,stage,repetitions,mean_ms,median_ms,min_ms,max_ms,stddev_ms\n";
+        else perf_summary << "extractor,matcher,processed_pairs,successful_pairs,failed_pairs,total_algorithm_ms,average_algorithm_ms,cpu_instructions,flops,measurement_method,measurement_scope\n";
+        perf_summary << std::fixed << std::setprecision(6);
+        std::ofstream perf_repetitions;
+        if (benchmark) {
+            perf_repetitions.open(output / "performance_repetitions.csv");
+            if (!perf_repetitions) throw std::runtime_error("Cannot write repetition CSV");
+            perf_repetitions << "repetition,extractor,matcher,processed_pairs,successful_pairs,failed_pairs,extract_first_ms,extract_second_ms,match_ms,essential_ms,pose_ms,scale_ms,accumulation_ms,total_algorithm_ms\n" << std::fixed << std::setprecision(6);
+        }
+        std::vector<std::array<double, 8>> samples;
+        const char* stage_names[] = {"extract_first_ms", "extract_second_ms", "match_ms", "essential_ms", "pose_ms", "scale_ms", "accumulation_ms", "total_algorithm_ms"};
         std::map<std::string, PerformanceSummary> performance;
         struct Track { std::optional<vo::PoseAccumulator> accumulator; std::ofstream file; };
         std::map<std::string, Track> tracks;
@@ -200,8 +230,20 @@ int main(int argc, char** argv) {
             }
             if (viewer) viewer->initial(name, first, individual);
         }
+        const double initialization_ms = std::chrono::duration<double, std::milli>(Clock::now() - initialization_start).count();
+        const auto initial_rng = cv::theRNG().state;
         bool errors = false;
-        // 인접한 이미지 쌍마다 여섯 조합을 지정된 순서대로 실행합니다.
+        for (unsigned long pass = 0; pass < warmups + repetitions; ++pass) {
+        const bool measured = pass >= warmups;
+        const auto repetition = pass - (measured ? warmups : pass);
+        if (pass) {
+            first = dataset.load_frame(0);
+            for (auto& entry : tracks) if (!individual) entry.second.accumulator.emplace(first.ground_truth);
+        }
+        if (benchmark) cv::theRNG().state = initial_rng;
+        performance.clear();
+        std::array<double, 8> totals{};
+        // 인접 프레임은 원래 순서대로 처리합니다.
         for (std::size_t i = 0; i < pair_count; ++i) {
             auto second = dataset.load_frame(i + 1);
             const auto frame = kapture::DatasetLoader::start_frame_index + i + 1;
@@ -303,23 +345,59 @@ int main(int argc, char** argv) {
                     summary << "error,,,,,,,,,,,,,,,,,,,\"" << escaped << "\"\n";
                     std::cerr << config.feature << " pair " << i << ": " << reason << '\n';
                 }
+                if (!measured) continue;
                 auto& stats = performance[name];
                 ++stats.pairs;
                 stats.successful += succeeded;
                 stats.total += perf.total;
+                if (benchmark) {
+                    const std::array<double, 8> values = {perf.extract1, perf.extract2, perf.match, perf.essential, perf.pose, perf.scale, perf.accumulation, perf.total};
+                    for (std::size_t j = 0; j < totals.size(); ++j) totals[j] += values[j];
+                    perf_pairs << repetition << ',';
+                }
                 perf_pairs << i << ',' << config.feature << ',' << config.matcher << ',' << (succeeded ? "ok" : "failed")
                            << ',' << perf.extract1 << ',' << perf.extract2 << ',' << perf.match << ',' << perf.essential
                            << ',' << perf.pose << ',' << perf.scale << ',' << perf.accumulation << ',' << perf.total << '\n';
             }
             first = std::move(second);
         }
+        if (!measured) continue;
         for (const auto& config : configs) {
             const std::string name = std::string(config.feature) + "_" + config.matcher;
             if (!selected.empty() && selected != name) continue;
             const auto& stats = performance.at(name);
+            if (benchmark) {
+                samples.push_back(totals);
+                perf_repetitions << repetition << ',' << config.feature << ',' << config.matcher << ',' << stats.pairs << ',' << stats.successful << ',' << stats.pairs - stats.successful;
+                for (double value : totals) perf_repetitions << ',' << value;
+                perf_repetitions << '\n';
+                continue;
+            }
             perf_summary << config.feature << ',' << config.matcher << ',' << stats.pairs << ',' << stats.successful << ','
                          << stats.pairs - stats.successful << ',' << stats.total << ',' << stats.total / stats.pairs
                          << ",unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output\n";
+        }
+        }
+        if (benchmark) {
+            const auto split = selected.find('_');
+            const auto feature = selected.substr(0, split), matcher = selected.substr(split + 1);
+            for (std::size_t j = 0; j < 8; ++j) {
+                std::vector<double> values;
+                double mean = 0;
+                for (const auto& sample : samples) { values.push_back(sample[j]); mean += sample[j]; }
+                mean /= values.size();
+                std::sort(values.begin(), values.end());
+                const auto n = values.size();
+                const double median = n % 2 ? values[n / 2] : (values[n / 2 - 1] + values[n / 2]) / 2;
+                double variance = 0;
+                for (double value : values) variance += (value - mean) * (value - mean);
+                perf_summary << feature << ',' << matcher << ',' << stage_names[j] << ',' << n << ',' << mean << ',' << median << ',' << values.front() << ',' << values.back() << ',' << std::sqrt(variance / n) << '\n';
+            }
+            std::ofstream init(output / "initialization.csv");
+            init << "extractor,matcher,initialization_ms,warmup_passes,repetitions\n" << std::setprecision(9) << feature << ',' << matcher << ',' << initialization_ms << ',' << warmups << ',' << repetitions << '\n';
+            init.close();
+            perf_repetitions.flush();
+            if (!init || !perf_repetitions) throw std::runtime_error("Failed writing benchmark CSV files");
         }
         perf_pairs.flush(); perf_summary.flush();
         if (!perf_pairs || !perf_summary) throw std::runtime_error("Failed writing performance CSV files");

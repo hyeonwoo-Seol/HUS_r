@@ -1,0 +1,4 @@
+extractor,matcher,processed_pairs,successful_pairs,failed_pairs,total_algorithm_ms,average_algorithm_ms,cpu_instructions,flops,measurement_method,measurement_scope,repetition
+DISK,BF,9,1,8,10220.519381,1135.613265,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output,1
+DISK,BF,9,1,8,9882.035366,1098.003930,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output,2
+DISK,BF,9,1,8,9739.283991,1082.142666,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output,3
