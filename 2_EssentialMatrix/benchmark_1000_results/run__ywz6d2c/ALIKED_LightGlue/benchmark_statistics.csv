@@ -1,0 +1,5 @@
+extractor,matcher,repetition,processed_pairs,mean_keypoints_first,mean_keypoints_second,mean_matches_after,mean_ransac_inliers,mean_cheirality_inliers,successful_poses,failed_poses,not_run_poses
+ALIKED,LightGlue,0,9,956.555556,952.444444,174.000000,89.444444,89.444444,9,0,0
+ALIKED,LightGlue,1,9,956.555556,952.444444,174.000000,89.444444,89.444444,9,0,0
+ALIKED,LightGlue,2,9,956.555556,952.444444,174.000000,89.444444,89.444444,9,0,0
+ALIKED,LightGlue,mean,9.000000,956.555556,952.444444,174.000000,89.444444,89.444444,9.000000,0.000000,0.000000

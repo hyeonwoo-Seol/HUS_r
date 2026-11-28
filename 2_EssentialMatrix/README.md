@@ -178,3 +178,13 @@ python3 tests/benchmark_results_test.py benchmark_results/run_...
 ```
 
 시간은 `steady_clock`의 실제 경과 시간(ms)이며 이미지 디코딩과 결과 출력은 제외합니다. 각 단계는 함수 전체를 측정하므로 추출기와 매처 생성, 모델 로딩 및 전후처리를 포함합니다. 이 객체들은 매 쌍마다 생성되므로 그 비용은 초기화 CSV가 아니라 측정 단계에 포함됩니다. 전체 시간은 단계 합이 아니라 전체 처리 구간을 직접 측정하며, 실패한 단계에서 소비한 시간도 포함합니다. 실행되지 않은 단계는 0입니다. `status=ok`는 기존과 같이 포즈 복구와 포즈 전이가 모두 성공한 경우입니다. 각 반복은 동일한 프레임 순서와 초기 누적 포즈 및 OpenCV RNG 상태에서 시작합니다. OS 스케줄링, CPU 주파수, 열 상태, 캐시, 다른 프로세스의 부하와 OpenCV 내부 실행에 따라 측정값은 달라질 수 있습니다. 초기화 CSV는 프로세스 시작 이전 비용과 각 호출에서 반복되는 모델 생성 비용을 포함하지 않습니다.
+
+### 벤치마크 특징점 통계
+
+`performance_pairs.csv`에는 측정 실행의 `keypoints_first`, `keypoints_second`, `matches_before`, `matches_after`, `ransac_inliers`, `inlier_ratio`, `cheirality_inliers`, `essential_status`, `pose_status`, `failure_reason`이 추가됩니다. 값은 해당 단계에서 계산된 실제 결과이며, 결과를 얻지 못한 단계는 빈칸입니다. RANSAC 비율은 RANSAC 인라이어 수를 최종 매칭 수로 나눈 값입니다. 포즈 검증이 실패해도 `recoverPose`가 계산한 인라이어 수가 있으면 기록합니다.
+
+BF의 필터 전 수는 KNN 매칭에서 최근접 후보가 하나 이상 있는 쿼리 수입니다 (입력 부족으로 매칭을 생략하면 0). LightGlue는 API가 이미 신뢰도 필터링한 결과를 반환하므로 필터 전후 수가 동일하며 BF의 필터 전 수와 직접 비교할 수 없습니다.
+
+`initialization.csv`의 `configured_feature_limit`은 추출 호출에 전달하는 상한으로, 실제 추출 수가 아닙니다. `code/visual_odometry_main.cpp`의 `kMaxFeatures`를 바꾸고 다시 빌드해 비교할 수 있습니다. ALIKED에는 이 상한이 전달되지 않아 빈칸이며 `extractor_model`에 실제 모델 `aliked-n16rot-top1k-640.onnx`가 기록됩니다. DISK 모델도 기록됩니다.
+
+`benchmark_statistics.csv`는 측정 반복별 처리 쌍 수, 첫째·둘째 영상 특징점, 최종 매칭, RANSAC 및 cheirality 인라이어의 평균과 포즈 성공·실패·미실행 쌍 수를 제공합니다. 각 평균의 분모는 성공 여부와 무관하게 그 값이 실제로 존재하는 쌍 수이며, 값이 하나도 없으면 빈칸입니다. `mean` 행은 각 열에서 값이 있는 측정 반복의 산술 평균입니다. 포즈 상태가 반환되지 않은 예외는 미실행으로 집계합니다. 기존 `successful_pairs`는 포즈뿐 아니라 궤적 갱신까지 성공한 수이므로 포즈 성공 수와 다를 수 있습니다. 워밍업은 모든 CSV 통계에서 제외됩니다.

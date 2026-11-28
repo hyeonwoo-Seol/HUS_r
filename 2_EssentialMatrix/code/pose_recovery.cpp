@@ -26,6 +26,7 @@ RelativePose recover_relative_pose(const Features& a, const Features& b, const M
         cv::undistortPoints(p1,n1,K,dist); cv::undistortPoints(p2,n2,K,dist);
         result.cheirality_mask=e.inlier_mask.clone(); // RANSAC 마스크를 보존하면서 전방 점 검사 결과를 받습니다.
         result.inliers=cv::recoverPose(e.matrix,n1,n2,result.rotation,result.translation,1.0,cv::Point2d(0,0),result.cheirality_mask);
+        result.measured_inliers = result.inliers;
         if (result.inliers<8) return fail("fewer than 8 cheirality inliers");
         if (result.inliers < cv::countNonZero(e.inlier_mask)*0.5) return fail("fewer than half of RANSAC inliers pass cheirality");
         if (result.rotation.rows!=3 || result.rotation.cols!=3 || result.translation.total()!=3 || !cv::checkRange(result.rotation) || !cv::checkRange(result.translation)) return fail("invalid pose output");

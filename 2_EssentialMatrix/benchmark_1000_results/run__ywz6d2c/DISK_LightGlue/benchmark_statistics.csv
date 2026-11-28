@@ -1,0 +1,5 @@
+extractor,matcher,repetition,processed_pairs,mean_keypoints_first,mean_keypoints_second,mean_matches_after,mean_ransac_inliers,mean_cheirality_inliers,successful_poses,failed_poses,not_run_poses
+DISK,LightGlue,0,9,1000.000000,1000.000000,218.111111,89.111111,89.111111,9,0,0
+DISK,LightGlue,1,9,1000.000000,1000.000000,218.111111,89.111111,89.111111,9,0,0
+DISK,LightGlue,2,9,1000.000000,1000.000000,218.111111,89.111111,89.111111,9,0,0
+DISK,LightGlue,mean,9.000000,1000.000000,1000.000000,218.111111,89.111111,89.111111,9.000000,0.000000,0.000000

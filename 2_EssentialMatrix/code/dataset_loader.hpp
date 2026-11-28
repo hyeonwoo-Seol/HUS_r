@@ -42,7 +42,7 @@ public:
     std::size_t size() const { return records_.size(); }
     Frame load_frame(std::size_t index) const;
     // 후보: 20, 50, 118~116
-    static constexpr std::size_t start_frame_index = 20;
+    static constexpr std::size_t start_frame_index = 120;
     static constexpr const char* camera_id = "40029628_02";
 
 private:

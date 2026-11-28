@@ -1,0 +1,4 @@
+repetition,extractor,matcher,processed_pairs,successful_pairs,failed_pairs,extract_first_ms,extract_second_ms,match_ms,essential_ms,pose_ms,scale_ms,accumulation_ms,total_algorithm_ms
+0,ALIKED,BF,9,1,8,3355.641392,3372.598078,12.850720,67.326195,1.599599,0.226317,0.015707,6810.291576
+1,ALIKED,BF,9,1,8,3392.666277,3392.854261,12.353970,67.034380,1.759734,0.236163,0.017141,6866.957963
+2,ALIKED,BF,9,1,8,3362.387483,3370.056666,12.689747,66.525124,1.555616,0.208992,0.015301,6813.470560

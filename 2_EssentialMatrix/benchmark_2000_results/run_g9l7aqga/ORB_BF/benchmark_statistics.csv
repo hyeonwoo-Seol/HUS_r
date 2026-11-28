@@ -1,0 +1,5 @@
+extractor,matcher,repetition,processed_pairs,mean_keypoints_first,mean_keypoints_second,mean_matches_after,mean_ransac_inliers,mean_cheirality_inliers,successful_poses,failed_poses,not_run_poses
+ORB,BF,0,9,2000.000000,2000.000000,91.111111,50.111111,48.777778,5,4,0
+ORB,BF,1,9,2000.000000,2000.000000,91.111111,50.111111,48.777778,5,4,0
+ORB,BF,2,9,2000.000000,2000.000000,91.111111,50.111111,48.777778,5,4,0
+ORB,BF,mean,9.000000,2000.000000,2000.000000,91.111111,50.111111,48.777778,5.000000,4.000000,0.000000

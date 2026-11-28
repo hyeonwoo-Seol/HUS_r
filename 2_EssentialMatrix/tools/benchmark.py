@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 CONFIGS = ('SIFT_BF', 'ORB_BF', 'ALIKED_BF', 'DISK_BF', 'ALIKED_LightGlue', 'DISK_LightGlue')
-FILES = ('performance_pairs.csv', 'performance_repetitions.csv', 'performance_summary.csv', 'initialization.csv')
+FILES = ('performance_pairs.csv', 'performance_repetitions.csv', 'performance_summary.csv', 'initialization.csv', 'benchmark_statistics.csv')
 
 
 def positive(value):

@@ -1,0 +1,5 @@
+extractor,matcher,repetition,processed_pairs,mean_keypoints_first,mean_keypoints_second,mean_matches_after,mean_ransac_inliers,mean_cheirality_inliers,successful_poses,failed_poses,not_run_poses
+SIFT,BF,0,9,1000.666667,1000.555556,59.888889,37.888889,36.888889,6,3,0
+SIFT,BF,1,9,1000.666667,1000.555556,59.888889,37.888889,36.888889,6,3,0
+SIFT,BF,2,9,1000.666667,1000.555556,59.888889,37.888889,36.888889,6,3,0
+SIFT,BF,mean,9.000000,1000.666667,1000.555556,59.888889,37.888889,36.888889,6.000000,3.000000,0.000000

@@ -30,10 +30,12 @@ venv/
 .DS_Store
 
 # C++ build output
-/build/
+build/
 
 # Downloaded neural network models
 *.onnx
 *.onnx.data
 *.onnx.part
-/vo_results/
+vo_results/
+2_EssentialMatrix/vo_results_benchmark/
+2_EssentialMatrix/benchmark_results/

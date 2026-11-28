@@ -9,6 +9,7 @@ struct RelativePose {
     std::string reason;
     cv::Mat rotation, translation, cheirality_mask;
     int inliers = 0;
+    std::optional<int> measured_inliers;
     double median_parallax_degrees = 0;
 };
 // p_{c(k+1)} = R p_{c(k)} + t; 이동 벡터의 크기는 미정입니다.

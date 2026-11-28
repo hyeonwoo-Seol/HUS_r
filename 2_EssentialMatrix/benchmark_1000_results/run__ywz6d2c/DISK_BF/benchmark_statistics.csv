@@ -1,0 +1,5 @@
+extractor,matcher,repetition,processed_pairs,mean_keypoints_first,mean_keypoints_second,mean_matches_after,mean_ransac_inliers,mean_cheirality_inliers,successful_poses,failed_poses,not_run_poses
+DISK,BF,0,9,1000.000000,1000.000000,54.111111,43.166667,40.666667,5,4,0
+DISK,BF,1,9,1000.000000,1000.000000,54.111111,43.166667,40.666667,5,4,0
+DISK,BF,2,9,1000.000000,1000.000000,54.111111,43.166667,40.666667,5,4,0
+DISK,BF,mean,9.000000,1000.000000,1000.000000,54.111111,43.166667,40.666667,5.000000,4.000000,0.000000

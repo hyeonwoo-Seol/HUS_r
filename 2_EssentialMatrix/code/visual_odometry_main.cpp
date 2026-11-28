@@ -28,6 +28,11 @@
 
 namespace fs = std::filesystem;
 namespace {
+// 매칭 JPG의 선 굵기(픽셀). 값을 바꾼 뒤 다시 빌드하세요.
+constexpr int kMatchLineThickness = 10;
+constexpr int kMaxFeatures = 1000;
+static_assert(kMatchLineThickness > 0, "Match line thickness must be positive");
+
 // 아래 값 하나를 "accumulated" 또는 "individual"로 바꾼 뒤 다시 빌드하세요.
 // "accumulated": 기존 방식입니다. 첫 프레임의 GT 포즈로 초기화하고 성공한 상대 변환을
 // 순서대로 누적합니다. 전이가 실패하면 궤적을 중단하며 자동으로 다시 연결하지 않습니다.
@@ -49,6 +54,11 @@ struct Timer {
 };
 template<class F> auto timed(double& ms, F&& f) { Timer timer{ms}; return f(); }
 struct Performance { double extract1 = 0, extract2 = 0, match = 0, essential = 0, pose = 0, scale = 0, accumulation = 0, total = 0; };
+struct PairStats {
+    std::optional<std::size_t> keypoints1, keypoints2, before, matches;
+    std::optional<int> ransac, cheirality;
+    std::string essential_status, pose_status, reason;
+};
 struct PerformanceSummary { std::size_t pairs = 0, successful = 0; double total = 0; };
 
 // 쉼표나 따옴표가 포함된 문자열도 CSV의 한 필드로 저장합니다.
@@ -175,12 +185,14 @@ int main(int argc, char** argv) {
             for (const auto& config : configs) if (selected == std::string(config.feature) + "_" + config.matcher) found = true;
             if (!found) throw std::invalid_argument("Unknown benchmark configuration: " + selected);
         }
-        if (benchmark && (fs::exists(output / "performance_pairs.csv") || fs::exists(output / "performance_summary.csv") || fs::exists(output / "performance_repetitions.csv") || fs::exists(output / "initialization.csv")))
+        if (benchmark && (fs::exists(output / "performance_pairs.csv") || fs::exists(output / "performance_summary.csv") || fs::exists(output / "performance_repetitions.csv") || fs::exists(output / "initialization.csv") || fs::exists(output / "benchmark_statistics.csv")))
             throw std::runtime_error("Benchmark output already exists; choose a new output directory");
         std::ofstream perf_pairs(output / "performance_pairs.csv"), perf_summary(output / "performance_summary.csv");
         if (!perf_pairs || !perf_summary) throw std::runtime_error("Cannot write performance CSV files");
         if (benchmark) perf_pairs << "repetition,";
-        perf_pairs << "pair,extractor,matcher,status,extract_first_ms,extract_second_ms,match_ms,essential_ms,pose_ms,scale_ms,accumulation_ms,total_algorithm_ms\n" << std::fixed << std::setprecision(6);
+        perf_pairs << "pair,extractor,matcher,status,extract_first_ms,extract_second_ms,match_ms,essential_ms,pose_ms,scale_ms,accumulation_ms,total_algorithm_ms";
+        if (benchmark) perf_pairs << ",keypoints_first,keypoints_second,matches_before,matches_after,ransac_inliers,inlier_ratio,cheirality_inliers,essential_status,pose_status,failure_reason";
+        perf_pairs << '\n' << std::fixed << std::setprecision(6);
         if (benchmark) perf_summary << "extractor,matcher,stage,repetitions,mean_ms,median_ms,min_ms,max_ms,stddev_ms\n";
         else perf_summary << "extractor,matcher,processed_pairs,successful_pairs,failed_pairs,total_algorithm_ms,average_algorithm_ms,cpu_instructions,flops,measurement_method,measurement_scope\n";
         perf_summary << std::fixed << std::setprecision(6);
@@ -191,6 +203,8 @@ int main(int argc, char** argv) {
             perf_repetitions << "repetition,extractor,matcher,processed_pairs,successful_pairs,failed_pairs,extract_first_ms,extract_second_ms,match_ms,essential_ms,pose_ms,scale_ms,accumulation_ms,total_algorithm_ms\n" << std::fixed << std::setprecision(6);
         }
         std::vector<std::array<double, 8>> samples;
+        std::vector<std::vector<PairStats>> statistic_samples;
+        std::vector<PairStats> pair_statistics;
         const char* stage_names[] = {"extract_first_ms", "extract_second_ms", "match_ms", "essential_ms", "pose_ms", "scale_ms", "accumulation_ms", "total_algorithm_ms"};
         std::map<std::string, PerformanceSummary> performance;
         struct Track { std::optional<vo::PoseAccumulator> accumulator; std::ofstream file; };
@@ -243,6 +257,7 @@ int main(int argc, char** argv) {
         if (benchmark) cv::theRNG().state = initial_rng;
         performance.clear();
         std::array<double, 8> totals{};
+        pair_statistics.clear();
         // 인접 프레임은 원래 순서대로 처리합니다.
         for (std::size_t i = 0; i < pair_count; ++i) {
             auto second = dataset.load_frame(i + 1);
@@ -256,15 +271,21 @@ int main(int argc, char** argv) {
                 const char* pose_status = "not_run";
                 vo::ScaledTranslation scaled;
                 Performance perf;
+                PairStats pair_stats;
                 bool succeeded = false;
                 Timer total{perf.total};
                 try {
-                    const auto f1 = timed(perf.extract1, [&] { return vo::extract_features(first.bgr, config.feature, 2000, models); });
-                    const auto f2 = timed(perf.extract2, [&] { return vo::extract_features(second.bgr, config.feature, 2000, models); });
+                    const auto f1 = timed(perf.extract1, [&] { return vo::extract_features(first.bgr, config.feature, kMaxFeatures, models); });
+                    if (benchmark) { total.stop(); pair_stats.keypoints1 = f1.keypoints.size(); total.resume(); }
+                    const auto f2 = timed(perf.extract2, [&] { return vo::extract_features(second.bgr, config.feature, kMaxFeatures, models); });
+                    if (benchmark) { total.stop(); pair_stats.keypoints2 = f2.keypoints.size(); total.resume(); }
                     const auto matches = timed(perf.match, [&] { return std::string(config.matcher) == "LightGlue"
                         ? vo::match_lightglue(f1, f2, config.feature, models) : vo::match_bf(f1, f2, config.feature); });
+                    if (benchmark) { total.stop(); pair_stats.before = matches.before_filtering; pair_stats.matches = matches.correspondences.size(); total.resume(); }
                     const auto essential = timed(perf.essential, [&] { return vo::estimate_essential(f1, f2, matches, first.calibration); });
+                    if (benchmark) { total.stop(); pair_stats.ransac = essential.measured_inliers; pair_stats.essential_status = essential.success ? "ok" : "failed"; if (!essential.success) pair_stats.reason = essential.reason; total.resume(); }
                     const auto pose = timed(perf.pose, [&] { return vo::recover_relative_pose(f1, f2, matches, first.calibration, essential); });
+                    if (benchmark) { total.stop(); pair_stats.cheirality = pose.measured_inliers; pair_stats.pose_status = pose.success ? "ok" : "failed"; if (!pose.success) pair_stats.reason = pose.reason; total.resume(); }
                     pose_status = pose.success ? "ok" : "failed";
                     scaled = timed(perf.scale, [&] { return vo::apply_ground_truth_scale(first.ground_truth, second.ground_truth, pose); });
                     const std::string stem = name + "_pair_" + std::to_string(i);
@@ -273,7 +294,7 @@ int main(int argc, char** argv) {
                         save_result(output / (stem + ".yml.gz"), first, second, f1, f2, matches, essential, pose, scaled);
                         cv::Mat visualization;
                         cv::drawMatches(first.bgr, f1.keypoints, second.bgr, f2.keypoints, matches.correspondences,
-                                    visualization, cv::Scalar::all(-1), cv::Scalar::all(-1), {},
+                                    visualization, kMatchLineThickness, cv::Scalar::all(-1), cv::Scalar::all(-1), {},
                                     cv::DrawMatchesFlags::NOT_DRAW_SINGLE_POINTS);
                         if (!cv::imwrite((output / (stem + ".jpg")).string(), visualization))
                             throw std::runtime_error("Cannot write match visualization");
@@ -294,6 +315,7 @@ int main(int argc, char** argv) {
                     accumulation.stop();
                     succeeded = pose.success && advanced;
                     total.stop();
+                    if (benchmark && !advanced && pair_stats.reason.empty()) pair_stats.reason = accumulator.reason();
                     if (!benchmark && individual) {
                         std::optional<vo::RelativePoseErrors> pose_errors;
                         if (pose.success) pose_errors = vo::evaluate_relative_pose(first.ground_truth, second.ground_truth, pose);
@@ -340,6 +362,7 @@ int main(int argc, char** argv) {
                     if (viewer) viewer->failure(name, frame, second, e.what());
                     // 쉼표와 따옴표가 포함된 오류 메시지를 CSV 필드로 이스케이프합니다.
                     std::string reason = e.what();
+                    if (benchmark) pair_stats.reason = reason;
                     std::string escaped;
                     for (char c : reason) { if (c == '"') escaped += '"'; escaped += c; }
                     summary << "error,,,,,,,,,,,,,,,,,,,\"" << escaped << "\"\n";
@@ -357,7 +380,20 @@ int main(int argc, char** argv) {
                 }
                 perf_pairs << i << ',' << config.feature << ',' << config.matcher << ',' << (succeeded ? "ok" : "failed")
                            << ',' << perf.extract1 << ',' << perf.extract2 << ',' << perf.match << ',' << perf.essential
-                           << ',' << perf.pose << ',' << perf.scale << ',' << perf.accumulation << ',' << perf.total << '\n';
+                           << ',' << perf.pose << ',' << perf.scale << ',' << perf.accumulation << ',' << perf.total;
+                if (benchmark) {
+                    auto field = [&](const auto& value) { perf_pairs << ','; if (value) perf_pairs << *value; };
+                    field(pair_stats.keypoints1); field(pair_stats.keypoints2); field(pair_stats.before); field(pair_stats.matches);
+                    field(pair_stats.ransac);
+                    perf_pairs << ',';
+                    if (pair_stats.ransac && pair_stats.matches && *pair_stats.matches) perf_pairs << double(*pair_stats.ransac) / *pair_stats.matches;
+                    field(pair_stats.cheirality);
+                    perf_pairs << ','; write_csv_text(perf_pairs, pair_stats.essential_status);
+                    perf_pairs << ','; write_csv_text(perf_pairs, pair_stats.pose_status);
+                    perf_pairs << ','; write_csv_text(perf_pairs, pair_stats.reason);
+                    pair_statistics.push_back(std::move(pair_stats));
+                }
+                perf_pairs << '\n';
             }
             first = std::move(second);
         }
@@ -368,6 +404,7 @@ int main(int argc, char** argv) {
             const auto& stats = performance.at(name);
             if (benchmark) {
                 samples.push_back(totals);
+                statistic_samples.push_back(pair_statistics);
                 perf_repetitions << repetition << ',' << config.feature << ',' << config.matcher << ',' << stats.pairs << ',' << stats.successful << ',' << stats.pairs - stats.successful;
                 for (double value : totals) perf_repetitions << ',' << value;
                 perf_repetitions << '\n';
@@ -393,8 +430,42 @@ int main(int argc, char** argv) {
                 for (double value : values) variance += (value - mean) * (value - mean);
                 perf_summary << feature << ',' << matcher << ',' << stage_names[j] << ',' << n << ',' << mean << ',' << median << ',' << values.front() << ',' << values.back() << ',' << std::sqrt(variance / n) << '\n';
             }
+            std::ofstream stats_file(output / "benchmark_statistics.csv");
+            stats_file << "extractor,matcher,repetition,processed_pairs,mean_keypoints_first,mean_keypoints_second,mean_matches_after,mean_ransac_inliers,mean_cheirality_inliers,successful_poses,failed_poses,not_run_poses\n" << std::fixed << std::setprecision(6);
+            std::array<double, 9> across{};
+            std::array<std::size_t, 9> available{};
+            for (std::size_t rep = 0; rep < statistic_samples.size(); ++rep) {
+                const auto& pairs = statistic_samples[rep];
+                std::array<double, 5> sums{};
+                std::array<std::size_t, 5> counts{};
+                std::size_t success = 0, failed = 0;
+                for (const auto& p : pairs) {
+                    const std::array<std::optional<double>, 5> values = {p.keypoints1, p.keypoints2, p.matches, p.ransac, p.cheirality};
+                    for (std::size_t j = 0; j < values.size(); ++j) if (values[j]) { sums[j] += *values[j]; ++counts[j]; }
+                    success += p.pose_status == "ok"; failed += p.pose_status == "failed";
+                }
+                stats_file << feature << ',' << matcher << ',' << rep << ',' << pairs.size();
+                across[0] += pairs.size(); ++available[0];
+                for (std::size_t j = 0; j < sums.size(); ++j) {
+                    stats_file << ',';
+                    if (counts[j]) { const double mean = sums[j] / counts[j]; stats_file << mean; across[j + 1] += mean; ++available[j + 1]; }
+                }
+                const std::array<std::size_t, 3> pose_counts = {success, failed, pairs.size() - success - failed};
+                for (std::size_t j = 0; j < pose_counts.size(); ++j) { stats_file << ',' << pose_counts[j]; across[j + 6] += pose_counts[j]; ++available[j + 6]; }
+                stats_file << '\n';
+            }
+            stats_file << feature << ',' << matcher << ",mean";
+            for (std::size_t j = 0; j < across.size(); ++j) { stats_file << ','; if (available[j]) stats_file << across[j] / available[j]; }
+            stats_file << '\n';
+            stats_file.flush();
+            if (!stats_file) throw std::runtime_error("Failed writing benchmark statistics");
             std::ofstream init(output / "initialization.csv");
-            init << "extractor,matcher,initialization_ms,warmup_passes,repetitions\n" << std::setprecision(9) << feature << ',' << matcher << ',' << initialization_ms << ',' << warmups << ',' << repetitions << '\n';
+            init << "extractor,matcher,initialization_ms,warmup_passes,repetitions,configured_feature_limit,extractor_model\n" << std::setprecision(9) << feature << ',' << matcher << ',' << initialization_ms << ',' << warmups << ',' << repetitions << ',';
+            if (feature != "ALIKED") init << kMaxFeatures;
+            init << ',';
+            if (feature == "ALIKED") init << "aliked-n16rot-top1k-640.onnx";
+            else if (feature == "DISK") init << "disk.onnx";
+            init << '\n';
             init.close();
             perf_repetitions.flush();
             if (!init || !perf_repetitions) throw std::runtime_error("Failed writing benchmark CSV files");

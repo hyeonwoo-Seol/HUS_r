@@ -38,6 +38,7 @@ EssentialResult estimate_essential(const Features& first, const Features& second
         if (out.matrix.rows != 3 || out.matrix.cols != 3 || !cv::checkRange(out.matrix) || cv::norm(out.matrix) < 1e-12) return fail("essential matrix estimation failed");
         if (out.inlier_mask.total() != matches.correspondences.size() || out.inlier_mask.type() != CV_8U) return fail("invalid RANSAC mask");
         out.inliers = cv::countNonZero(out.inlier_mask);
+        out.measured_inliers = out.inliers;
         if (out.inliers < 5) return fail("fewer than 5 RANSAC inliers");
         out.success = true;
         return out;

@@ -1,0 +1,11 @@
+frame_index,timestamp,status,reason,center_x,center_y,center_z,r00,r01,r02,tx,r10,r11,r12,ty,r20,r21,r22,tz
+120,1575338336779869,initial,"",742.27624344663809,-582.4263784090316,-4.8549731213610698,0.98793391304443701,-0.15375481666143556,0.018602145309483745,-822.78042186374967,0.044414666929496915,0.16619929222009089,-0.98509143363805729,59.048307307135431,0.14837088938955872,0.97403144282869503,0.17102288607903371,457.99973080537347
+121,1575338338779869,ok,"",743.23094564415544,-582.0679623340958,-4.8473444176410823,0.99647862442568602,-0.082669458159224815,0.014003990515289848,-788.66511123884516,0.030113245210249415,0.19697794308627148,-0.97994534663949973,87.523321637333225,0.078253073585640195,0.97691629663198998,0.19877375543375614,511.43509712471194
+122,1575338340779869,transition_failed,"transition failed: relative pose unavailable: essential matrix unavailable: fewer than 8 correspondences",,,,,,,,,,,,,,,
+123,1575338342779869,blocked,"transition failed: relative pose unavailable: essential matrix unavailable: fewer than 8 correspondences",,,,,,,,,,,,,,,
+124,1575338344779869,blocked,"transition failed: relative pose unavailable: essential matrix unavailable: fewer than 8 correspondences",,,,,,,,,,,,,,,
+125,1575338346779869,blocked,"transition failed: relative pose unavailable: essential matrix unavailable: fewer than 8 correspondences",,,,,,,,,,,,,,,
+126,1575338348779869,blocked,"transition failed: relative pose unavailable: essential matrix unavailable: fewer than 8 correspondences",,,,,,,,,,,,,,,
+127,1575338350779869,blocked,"transition failed: relative pose unavailable: essential matrix unavailable: fewer than 8 correspondences",,,,,,,,,,,,,,,
+128,1575338352779869,blocked,"transition failed: relative pose unavailable: essential matrix unavailable: fewer than 8 correspondences",,,,,,,,,,,,,,,
+129,1575338354779869,blocked,"transition failed: relative pose unavailable: essential matrix unavailable: fewer than 8 correspondences",,,,,,,,,,,,,,,

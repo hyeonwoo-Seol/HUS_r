@@ -16,11 +16,11 @@ int main() {
     auto pose=vo::recover_relative_pose(a,b,matches,c,result);
     if (!pose.success || pose.inliers<35 || pose.cheirality_mask.total()!=40 || cv::norm(pose.rotation-cv::Mat::eye(3,3,CV_64F))>0.01 || pose.translation.at<double>(0)<0.99) return 3;
     auto weak=vo::recover_relative_pose(a,b,matches,c,result,30.0);
-    if (weak.success || weak.reason!="insufficient parallax" || !weak.rotation.empty()) return 4;
+    if (weak.success || weak.reason!="insufficient parallax" || !weak.rotation.empty() || !weak.measured_inliers || *weak.measured_inliers != pose.inliers) return 4;
     matches.correspondences.resize(7);
     result=vo::estimate_essential(a,b,matches,c);
-    if (result.success || result.reason.empty() || !result.inlier_mask.empty()) return 2;
+    if (result.success || result.reason.empty() || !result.inlier_mask.empty() || result.measured_inliers) return 2;
     auto failed_pose=vo::recover_relative_pose(a,b,matches,c,result);
-    if (failed_pose.success || !failed_pose.translation.empty()) return 5;
+    if (failed_pose.success || !failed_pose.translation.empty() || failed_pose.measured_inliers) return 5;
     std::cout << "Synthetic geometry and insufficient matches: passed\n";
 }
