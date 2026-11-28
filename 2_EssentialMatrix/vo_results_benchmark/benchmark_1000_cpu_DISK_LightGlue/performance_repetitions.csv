@@ -1,4 +1,0 @@
-repetition,extractor,matcher,processed_pairs,successful_pairs,failed_pairs,extract_first_ms,extract_second_ms,match_ms,essential_ms,pose_ms,scale_ms,accumulation_ms,total_algorithm_ms
-0,DISK,LightGlue,9,9,0,4771.953443,4779.149429,30853.113632,681.094464,4.494822,0.214636,0.114576,41090.172524
-1,DISK,LightGlue,9,9,0,4762.191978,4811.033203,30743.425867,672.124372,4.476055,0.214995,0.111902,40993.614639
-2,DISK,LightGlue,9,9,0,4827.504622,4816.509046,31442.518488,683.937675,4.566815,0.215082,0.122276,41775.411252

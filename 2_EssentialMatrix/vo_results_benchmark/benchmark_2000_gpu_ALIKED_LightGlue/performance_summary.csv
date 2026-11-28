@@ -1,4 +1,0 @@
-extractor,matcher,processed_pairs,successful_pairs,failed_pairs,total_algorithm_ms,average_algorithm_ms,cpu_instructions,flops,measurement_method,measurement_scope,repetition
-ALIKED,LightGlue,9,9,0,11524.230101,1280.470011,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output,1
-ALIKED,LightGlue,9,9,0,11586.454010,1287.383779,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output,2
-ALIKED,LightGlue,9,9,0,11571.536688,1285.726299,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output,3

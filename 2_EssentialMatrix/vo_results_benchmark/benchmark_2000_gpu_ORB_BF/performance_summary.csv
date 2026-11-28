@@ -1,4 +1,0 @@
-extractor,matcher,processed_pairs,successful_pairs,failed_pairs,total_algorithm_ms,average_algorithm_ms,cpu_instructions,flops,measurement_method,measurement_scope,repetition
-ORB,BF,9,1,8,947.250390,105.250043,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output,1
-ORB,BF,9,1,8,899.548559,99.949840,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output,2
-ORB,BF,9,0,9,952.763875,105.862653,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output,3

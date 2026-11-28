@@ -1,4 +1,0 @@
-repetition,extractor,matcher,processed_pairs,successful_pairs,failed_pairs,extract_first_ms,extract_second_ms,match_ms,essential_ms,pose_ms,scale_ms,accumulation_ms,total_algorithm_ms
-0,DISK,BF,9,1,8,4830.271441,4885.483614,11.879710,14.124032,0.173414,0.226172,0.016598,9742.206120
-1,DISK,BF,9,1,8,4801.751457,4832.643991,12.784709,14.144507,0.175906,0.240637,0.016966,9661.787002
-2,DISK,BF,9,1,8,4853.032790,4769.285681,11.956974,14.381704,0.173931,0.221638,0.015710,9649.095337

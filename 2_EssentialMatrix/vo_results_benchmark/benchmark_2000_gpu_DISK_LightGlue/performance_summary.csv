@@ -1,4 +1,0 @@
-extractor,matcher,processed_pairs,successful_pairs,failed_pairs,total_algorithm_ms,average_algorithm_ms,cpu_instructions,flops,measurement_method,measurement_scope,repetition
-DISK,LightGlue,9,9,0,43568.720405,4840.968934,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output,1
-DISK,LightGlue,9,9,0,42734.610022,4748.290002,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output,2
-DISK,LightGlue,9,9,0,43157.764970,4795.307219,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output,3

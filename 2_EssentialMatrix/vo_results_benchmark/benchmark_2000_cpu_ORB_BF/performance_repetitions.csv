@@ -1,4 +1,0 @@
-repetition,extractor,matcher,processed_pairs,successful_pairs,failed_pairs,extract_first_ms,extract_second_ms,match_ms,essential_ms,pose_ms,scale_ms,accumulation_ms,total_algorithm_ms
-0,ORB,BF,9,0,9,202.258687,190.086218,4.683696,741.568206,1.249629,0.240945,0.005925,1140.117743
-1,ORB,BF,9,0,9,204.231713,194.331347,4.675329,749.820957,1.249804,0.223764,0.005364,1154.560147
-2,ORB,BF,9,0,9,207.755395,200.022984,4.807719,759.422216,1.265270,0.244658,0.005063,1173.549326

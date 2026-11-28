@@ -1,4 +1,0 @@
-extractor,matcher,processed_pairs,successful_pairs,failed_pairs,total_algorithm_ms,average_algorithm_ms,cpu_instructions,flops,measurement_method,measurement_scope,repetition
-ALIKED,BF,9,1,8,6939.181495,771.020166,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output,1
-ALIKED,BF,9,1,8,6882.184869,764.687208,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output,2
-ALIKED,BF,9,1,8,7002.542091,778.060232,unavailable,unavailable,steady_clock,algorithm calls including model initialization; excluding image loading and output,3
