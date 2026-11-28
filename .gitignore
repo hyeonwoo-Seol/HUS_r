@@ -39,3 +39,11 @@ build/
 vo_results/
 2_EssentialMatrix/vo_results_benchmark/
 2_EssentialMatrix/benchmark_results/
+/2_EssentialMatrix/result/
+/2_EssentialMatrix/benchmark_1000_results/
+/2_EssentialMatrix/benchmark_2000_results/
+/2_EssentialMatrix/vo_results_120to129/
+/2_EssentialMatrix/vo_results_20to29_1000개/
+/2_EssentialMatrix/vo_results_20to29_2000개/
+/2_EssentialMatrix/vo_results_indiv_120129/
+/2_EssentialMatrix/vo_results_indiv_2029/

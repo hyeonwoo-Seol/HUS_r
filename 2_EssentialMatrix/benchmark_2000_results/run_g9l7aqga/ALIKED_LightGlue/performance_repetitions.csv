@@ -1,4 +1,0 @@
-repetition,extractor,matcher,processed_pairs,successful_pairs,failed_pairs,extract_first_ms,extract_second_ms,match_ms,essential_ms,pose_ms,scale_ms,accumulation_ms,total_algorithm_ms
-0,ALIKED,LightGlue,9,9,0,3356.133375,3368.135109,5398.729947,601.504755,4.943225,0.213196,0.115211,12729.815520
-1,ALIKED,LightGlue,9,9,0,3334.564860,3350.490640,5484.074352,592.275710,4.924573,0.214259,0.114290,12766.698771
-2,ALIKED,LightGlue,9,9,0,3368.319434,3371.976390,5376.802309,595.631869,4.969778,0.216071,0.115812,12718.073092

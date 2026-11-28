@@ -1,2 +1,0 @@
-extractor,matcher,initialization_ms,warmup_passes,repetitions,configured_feature_limit,extractor_model
-ORB,BF,137.402637,1,3,1000,

@@ -1,5 +1,0 @@
-extractor,matcher,repetition,processed_pairs,mean_keypoints_first,mean_keypoints_second,mean_matches_after,mean_ransac_inliers,mean_cheirality_inliers,successful_poses,failed_poses,not_run_poses
-ALIKED,BF,0,9,956.555556,952.444444,45.555556,43.166667,43.166667,5,4,0
-ALIKED,BF,1,9,956.555556,952.444444,45.555556,43.166667,43.166667,5,4,0
-ALIKED,BF,2,9,956.555556,952.444444,45.555556,43.166667,43.166667,5,4,0
-ALIKED,BF,mean,9.000000,956.555556,952.444444,45.555556,43.166667,43.166667,5.000000,4.000000,0.000000

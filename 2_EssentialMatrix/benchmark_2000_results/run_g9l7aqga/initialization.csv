@@ -1,7 +1,0 @@
-extractor,matcher,initialization_ms,warmup_passes,repetitions,configured_feature_limit,extractor_model
-SIFT,BF,147.164622,1,3,2000,
-ORB,BF,102.388563,1,3,2000,
-ALIKED,BF,102.929599,1,3,,aliked-n16rot-top1k-640.onnx
-DISK,BF,102.536782,1,3,2000,disk.onnx
-ALIKED,LightGlue,102.229366,1,3,,aliked-n16rot-top1k-640.onnx
-DISK,LightGlue,102.64481,1,3,2000,disk.onnx
